@@ -3,6 +3,7 @@ import { Conteneur, TitrePage } from "@/components/titre-page";
 import { EnCeMoment } from "@/components/en-ce-moment";
 import { HoraireLabos } from "@/components/horaire-labos";
 import { indexCours, laboratoires, profsHoraire } from "@/lib/donnees";
+import { ScrollToHash } from "@/components/scroll-to-hash";
 
 // Où sont les profs en ce moment : pas dans les moteurs de recherche
 export const metadata: Metadata = { title: "Locaux : profs et laboratoires", robots: { index: false } };
@@ -10,10 +11,11 @@ export const metadata: Metadata = { title: "Locaux : profs et laboratoires", rob
 export default function PageMaintenant() {
   return (
     <>
+      <ScrollToHash />
       <TitrePage titre="Locaux" sousTitre="Quels profs sont disponibles, et où ? Quels laboratoires sont libres ?" />
       <Conteneur className="space-y-10">
         <EnCeMoment profs={profsHoraire()} labos={laboratoires()} />
-        <section id="horaire-laboratoires">
+        <section id="horaire-laboratoires" className="scroll-mt-24">
           <h2 className="mb-3 text-2xl font-bold">Horaire des laboratoires</h2>
           <HoraireLabos labos={laboratoires()} profs={profsHoraire()} cours={indexCours()} />
           <p className="mt-3 text-sm text-muted-foreground">
