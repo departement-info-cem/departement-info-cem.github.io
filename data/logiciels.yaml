@@ -51,3 +51,9 @@
   lien: https://mobaxterm.mobatek.net/
   bouton: Télécharger MobaXterm
   tags: [serveurs, reseau]
+- nom: VPN FortiClient
+  logo: forticlient.png
+  identifiant: matricule@cegepmontpetit.ca
+  description: Un client VPN pour te connecter aux applications hébergées au CÉGEP, comme Labinfo et AzureDevOps.
+  lien: https://techno.cegepmontpetit.ca/7077-2/#VPN
+  bouton: Consulter la procédure d'installation
