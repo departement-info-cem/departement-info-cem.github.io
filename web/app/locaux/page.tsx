@@ -13,7 +13,7 @@ export default function PageMaintenant() {
       <TitrePage titre="Locaux" sousTitre="Quels profs sont disponibles, et où ? Quels laboratoires sont libres ?" />
       <Conteneur className="space-y-10">
         <EnCeMoment profs={profsHoraire()} labos={laboratoires()} />
-        <section id="horaire-laboratoires">
+        <section id="horaire-laboratoires" className="scroll-mt-24">
           <h2 className="mb-3 text-2xl font-bold">Horaire des laboratoires</h2>
           <HoraireLabos labos={laboratoires()} profs={profsHoraire()} cours={indexCours()} />
           <p className="mt-3 text-sm text-muted-foreground">
