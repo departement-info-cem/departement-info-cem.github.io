@@ -196,8 +196,8 @@
   ouverture: "07:00"
   fermeture: "23:00"
   occupations:
-    - { jour: lundi, debut: "08:10", fin: "11:00", cours: 420-3T5-EM, groupe: 1020 }
-    - { jour: lundi, debut: "12:10", fin: "15:00", cours: 420-3T5-EM, groupe: 1010 }
+    - { jour: lundi, debut: "08:10", fin: "10:30", cours: 420-3T5-EM, groupe: 1020 }
+    - { jour: lundi, debut: "12:10", fin: "14:30", cours: 420-3T5-EM, groupe: 1010 }
     - { jour: lundi, debut: "15:10", fin: "18:00", cours: 420-1C5-EM, groupe: 1070 }
     - { jour: lundi, debut: "18:00", fin: "23:00", cours: 420-AK5-RO, groupe: 6152, titre: Déploiement (AEC), horsCalendrier: true }
     - { jour: mardi, debut: "08:10", fin: "11:00", cours: 420-3X6-EM, groupe: 1010 }
@@ -209,8 +209,8 @@
     - { jour: mercredi, debut: "14:10", fin: "17:00", cours: 420-1C5-EM, groupe: 1070 }
     - { jour: mercredi, debut: "18:00", fin: "23:00", cours: 420-AD3-RO, groupe: 6152, titre: Virtualisation (AEC), horsCalendrier: true }
     - { jour: jeudi, debut: "08:10", fin: "11:00", cours: 420-1C5-EM, groupe: 1080 }
-    - { jour: jeudi, debut: "12:10", fin: "15:00", cours: 420-3T5-EM, groupe: 1010 }
-    - { jour: jeudi, debut: "15:10", fin: "18:00", cours: 420-3T5-EM, groupe: 1020 }
+    - { jour: jeudi, debut: "12:10", fin: "14:30", cours: 420-3T5-EM, groupe: 1010 }
+    - { jour: jeudi, debut: "15:10", fin: "17:30", cours: 420-3T5-EM, groupe: 1020 }
     - { jour: jeudi, debut: "18:00", fin: "23:00", cours: 420-AJ5-RO, groupe: 6152, titre: Déploiement (AEC), horsCalendrier: true }
     - { jour: vendredi, debut: "08:10", fin: "11:00", cours: 420-3X6-EM, groupe: 1020 }
     - { jour: vendredi, debut: "11:10", fin: "13:00", cours: 420-3S4-EM, groupe: 1020 }
