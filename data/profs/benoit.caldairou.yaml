@@ -7,10 +7,10 @@ courriel: benoit.caldairou  # sans @cegepmontpetit.ca
 contact: teams  # ou mio : le bouton « Écris-moi » de ta page ouvre une conversation Teams avec toi, ou renvoie à MIO
 bureau: "E-252"
 # photo: prenom.jpg     # ajoute ta photo dans data/photos/
-# github: mon-pseudo
+# github: bcaldairou
 # linkedin: mon-profil
 
-cours: [420-1X6-EM, 420-3M5-EM]   # numéros des cours que tu donnes cette session
+cours: [420-1X6-EM, 420-3M5-EM, 420-1B3-EM]   # numéros des cours que tu donnes cette session
 session: A2026   # session de l'horaire ci-dessous (A = automne, H = hiver)
 aide: [420-1P6-EM, 420-2P6-EM, 420-2D5-EM, 420-4D5-EM, 420-1C5-EM, 420-3M5-EM, 420-4M6-EM, 420-1X6-EM]   # cours pour lesquels tu peux aider (ceux de « cours » comptent d'office)
 
