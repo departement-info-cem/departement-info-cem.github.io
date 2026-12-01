@@ -54,7 +54,7 @@ Ces cas demandent une information que le PDF n'a pas : rassemble-les, et agis su
 
 - **Prof avec une fiche, absent du PDF** (cours hors labo, congé, départ) : laisse sa fiche telle quelle. Sans mise à jour, elle quitte la liste des profs 30 jours après le début de la session (`web/lib/actif.ts`).
 - **Prof du PDF dont la fiche dit `actif: false`** (retour de congé) : mets sa fiche à jour comme les autres, et demande à l'utilisateur si on retire `actif: false`.
-- **Nom du PDF sans fiche** : crée sa fiche à partir de `data/profs/_modele.yaml` quand l'utilisateur te donne son courriel.
+- **Nom du PDF sans fiche** : crée sa fiche à partir de `data/profs/_modele.yaml` quand l'utilisateur te donne son courriel, et un fichier `<courriel>.md` vide à côté (sa présentation : le prof la trouve plus facilement).
 - **Cours absent de `data/cours.yaml`** (avertissement de `valider`) : ajoute-le s'il est dans une grille de `data/programmes/`, sinon signale-le.
 - **`actif: true`** (coordination sans cours) et **`actif: false`** (congé, départ) : seulement sur la parole de l'utilisateur.
 - **La coordination** change parfois d'une session à l'autre : mets `role: "Coordination du département"` dans la fiche de chaque coordonnateur que l'utilisateur nomme, et retire-le des autres. Un coordonnateur sans cours a aussi besoin de `actif: true`.

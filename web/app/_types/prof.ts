@@ -106,7 +106,6 @@ export const profSchema = z
     github: z.string().optional(),
     linkedin: z.string().optional(),
     site: urlWeb("site : adresse web invalide (commence par https://)").optional(),
-    presentation: z.string().optional(),
     /** Rôle au département, affiché sous le nom (ex. « Coordination du département ») : les étudiants savent à qui s'adresser */
     role: z.string().optional(),
     /** Remplace le calcul de lib/actif.ts (cours cette session). À true pour la coordination. */

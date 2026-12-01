@@ -12,7 +12,7 @@ bureau: "E-2xx"
 # github: mon-pseudo
 # linkedin: mon-profil
 # site: https://mon-site.com
-# presentation: "Une ou deux phrases pour te présenter aux étudiants."
+# Ta présentation (facultatif) va dans prenom.nom.md, à côté de ce fichier : du Markdown, comme un README de GitHub
 # role: "Coordination du département"   # un rôle au département, affiché sous ton nom
 
 # Tu es « actif » si tu as des cours cette session. Pour forcer l'un ou l'autre :

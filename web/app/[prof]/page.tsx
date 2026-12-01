@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, CalendarDays, Clock, ExternalLink, MapPin, Pencil } from "lucide-react";
-import { calendrierScolaire, coursAide, indexCours, prof, profs, raccourci, segmentsRaccourcis } from "@/lib/donnees";
+import { BookOpen, CalendarDays, Clock, ExternalLink, FileText, MapPin, Pencil } from "lucide-react";
+import { calendrierScolaire, coursAide, indexCours, lienPresentation, presentationProf, prof, profs, raccourci, segmentsRaccourcis } from "@/lib/donnees";
 import { lienEdition, photo } from "@/lib/chemins";
 import { AvatarProf } from "@/components/carte-prof";
 import { SessionPerimee } from "@/components/session-perimee";
@@ -13,6 +13,7 @@ import { LogoGitHub, LogoLinkedIn } from "@/components/logos";
 import { HorairePrerempli } from "@/components/horaire-prerempli";
 import { HoraireSemaine } from "@/components/horaire-semaine";
 import { CalendrierProf } from "@/components/calendrier-prof";
+import { PresentationProf } from "@/components/presentation-prof";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fusionnerDispos } from "@/lib/horaire";
 import { bouton } from "@/lib/bouton";
@@ -64,6 +65,7 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
   // Ses cours de la session ont déjà leur encadré : ici, les autres cours où il peut aider
   const donnes = new Set(coursDonnes.map((c) => (cours[c]?.no ?? c).toUpperCase()));
   const aide = coursAide(p).filter((c) => !donnes.has(c));
+  const presentation = presentationProf(p.id);
 
   return (
     <>
@@ -76,7 +78,6 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
             {p.role && <p className="text-lg font-semibold text-primary">{p.role}</p>}
             <StatutProf prof={p} />
             <SessionPerimee session={p.session} />
-            {p.presentation && <p className="max-w-2xl text-muted-foreground">{p.presentation}</p>}
             <div className="flex flex-wrap gap-2 pt-2">
               <BoutonChoixGroupe prof={p.id} />
               <BoutonContact courriel={p.courriel} contact={p.contact} />
@@ -149,6 +150,13 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
               <CalendrierProf prof={p.id} plages={p.horaire?.plages} evenements={p.calendrier} sessionId={p.session} />
             </TabsContent>
           </Tabs>
+          {/* Sous l'horaire, que l'étudiant vient d'abord chercher. Fichier .md vide : pas de section. */}
+          {presentation && (
+            <section className="mt-10">
+              <h2 className="mb-4 text-2xl font-bold">Présentation</h2>
+              <PresentationProf texte={presentation} />
+            </section>
+          )}
         </div>
 
         <aside className={`space-y-6 lg:col-start-2 ${avecDispos ? "lg:row-start-2" : "lg:row-start-1"}`}>
@@ -191,9 +199,14 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
           )}
           <div className="rounded-lg border border-dashed p-4 text-sm">
             <p className="mb-2 text-muted-foreground">C&apos;est ta page ? Modifie-la directement sur GitHub.</p>
-            <a href={lienEdition(`profs/${p.id}.yaml`)} target="_blank" rel="noreferrer" className={bouton({ variant: "outline", size: "sm" })}>
-              <Pencil className="size-4" /> Modifier ma page
-            </a>
+            <div className="flex flex-wrap gap-2">
+              <a href={lienEdition(`profs/${p.id}.yaml`)} target="_blank" rel="noreferrer" className={bouton({ variant: "outline", size: "sm" })}>
+                <Pencil className="size-4" /> Modifier ma page
+              </a>
+              <a href={lienPresentation(p.id)} target="_blank" rel="noreferrer" className={bouton({ variant: "outline", size: "sm" })}>
+                <FileText className="size-4" /> Ma présentation
+              </a>
+            </div>
             <Link href="/modifier-mon-profil" className="mt-2 block text-xs text-primary underline">
               Mode d&apos;emploi
             </Link>

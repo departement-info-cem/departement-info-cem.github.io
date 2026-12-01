@@ -6,7 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { Conteneur, TitrePage } from "@/components/titre-page";
 import { ApercuYaml } from "@/components/apercu-yaml";
 import { ChoixProfEdition } from "@/components/choix-prof-edition";
-import { calendrierScolaire, DOSSIER_DONNEES, indexCours, modeleProf, profs, yamlProf } from "@/lib/donnees";
+import { calendrierScolaire, DOSSIER_DONNEES, indexCours, lienPresentation, modeleProf, profs, yamlProf } from "@/lib/donnees";
 import { DEPOT, lienCreation, lienEdition } from "@/lib/chemins";
 import { bouton } from "@/lib/bouton";
 
@@ -61,7 +61,7 @@ export default function PageModifier() {
           <div className="rounded-lg border bg-card p-5">
             <h2 className="mb-2 text-xl font-bold">J&apos;ai déjà une page</h2>
             <p className="mb-3 text-sm text-muted-foreground">Ouvre directement ta fiche dans l&apos;éditeur de GitHub :</p>
-            <ChoixProfEdition profs={liste.map((p) => ({ id: p.id, nom: p.nom }))} />
+            <ChoixProfEdition profs={liste.map((p) => ({ id: p.id, nom: p.nom, presentation: lienPresentation(p.id) }))} />
             <p className="mt-3 text-sm text-muted-foreground">
               Tes cours en laboratoire sont peut-être déjà préremplis : vérifie-les, ajoute tes disponibilités, puis enlève la ligne <code>prerempli: true</code>.
             </p>
@@ -74,6 +74,7 @@ export default function PageModifier() {
               </li>
               <li>Crée un fichier nommé avec ton courriel, sans @cegepmontpetit.ca : prenom.nom.yaml</li>
               <li>Ajoute ta photo (format portrait) dans le dossier data/photos avec « Add file → Upload files ».</li>
+              <li>Facultatif : crée aussi prenom.nom.md pour ta présentation (voir plus bas).</li>
             </ol>
             <div className="flex flex-wrap gap-2">
               <a href={lienCreation("profs", "prenom.nom.yaml")} target="_blank" rel="noreferrer" className={bouton()}>
@@ -83,6 +84,20 @@ export default function PageModifier() {
                 Ajouter ma photo <ExternalLink className="size-4" />
               </a>
             </div>
+          </div>
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-2xl font-bold">Ta présentation (facultatif)</h2>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>
+              Un texte libre sous ton horaire : ton parcours, tes intérêts, tes projets. Il est dans <code>data/profs/prenom.nom.md</code>, à côté de ta fiche, et s&apos;écrit en Markdown comme un README de GitHub :
+              titres, listes, liens, tableaux, et du HTML au besoin (sans scripts ni styles). Tant que le fichier est vide, rien ne paraît.
+            </p>
+            <p>
+              Ouvre-le avec « Ma présentation », sous « J&apos;ai déjà une page » ou au bas de ta page. Dans l&apos;éditeur de GitHub, l&apos;onglet <strong>Preview</strong> montre le résultat avant le commit.
+              Pour une image, ajoute-la dans data/photos (.jpg, .png ou .webp) et écris <code>![Description](../photos/mon-image.jpg)</code>.
+            </p>
           </div>
         </section>
 

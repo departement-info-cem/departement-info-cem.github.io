@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Classes « prose » : texte Markdown des présentations de profs (components/presentation-prof.tsx) */
+@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 

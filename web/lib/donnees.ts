@@ -11,7 +11,7 @@ import { botSchema, calendrierScolaireSchema, coursServiceSchema, faqSchema, lab
 import type { ProfHoraire } from "@/lib/maintenant";
 import { rencontresDuGroupe, type DonneesMesCours, type GroupeCours, type Rencontre, type Seance } from "@/lib/mes-cours";
 import { fichierAgenda, ORIGINE } from "@/lib/agenda";
-import { chemin } from "@/lib/chemins";
+import { chemin, lienCreation, lienEdition } from "@/lib/chemins";
 import { JOURS, isoDepuisDate, normaliserJour } from "@/lib/temps";
 import { estActif } from "@/lib/actif";
 import { formaterErreurs } from "@/lib/erreurs";
@@ -188,6 +188,18 @@ export function bot(): Bot {
 /** Le modèle de fiche prof, affiché sur la page « Modifier mon profil ». */
 export function modeleProf(): string {
   return fs.readFileSync(path.join(DOSSIER_DONNEES, "profs", "_modele.yaml"), "utf8");
+}
+
+/** La présentation d'un prof, en Markdown (data/profs/<id>.md). Fichier vide ou absent : undefined, rien ne s'affiche. */
+export function presentationProf(id: string): string | undefined {
+  const fichier = path.join(DOSSIER_DONNEES, "profs", `${id}.md`);
+  const texte = fs.existsSync(fichier) ? fs.readFileSync(fichier, "utf8") : "";
+  return texte.trim() ? texte : undefined;
+}
+
+/** Lien GitHub vers sa présentation : l'éditeur du fichier, ou sa création s'il n'existe pas encore. */
+export function lienPresentation(id: string): string {
+  return fs.existsSync(path.join(DOSSIER_DONNEES, "profs", `${id}.md`)) ? lienEdition(`profs/${id}.md`) : lienCreation("profs", `${id}.md`);
 }
 
 /** Le texte YAML brut d'un prof (pour l'aperçu en direct). */
