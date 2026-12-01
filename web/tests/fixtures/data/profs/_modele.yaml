@@ -11,7 +11,7 @@ bureau: "E-2xx"
 # github: mon-pseudo
 # linkedin: mon-profil
 # site: https://mon-site.com
-# presentation: "Une ou deux phrases pour te présenter aux étudiants."
+# Ta présentation (facultatif) va dans prenom.nom.md, à côté de ce fichier : du Markdown, comme un README de GitHub
 
 cours: [420-1P6-EM]               # numéros des cours que tu donnes cette session
 session: H2027                    # A = automne, H = hiver, E = été

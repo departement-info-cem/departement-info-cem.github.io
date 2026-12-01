@@ -76,8 +76,21 @@ for (const f of fichiersProfs) {
   });
   for (const p of problemes) signaler(p.niveau, `profs/${f}`, p.message, p.ligne);
 }
-const autres = fs.readdirSync(path.join(DONNEES, "profs")).filter((f) => !f.endsWith(".yaml"));
-for (const f of autres) signaler("avertissement", `profs/${f}`, "fichier ignoré : seuls les fichiers .yaml sont lus (renomme-le en .yaml ?)");
+// Présentations : data/profs/<id>.md, à côté de la fiche <id>.yaml
+for (const f of fs.readdirSync(path.join(DONNEES, "profs")).filter((f) => f.endsWith(".md"))) {
+  const id = f.replace(/\.md$/, "");
+  if (!idsProfs.includes(id)) {
+    signaler("erreur", `profs/${f}`, `aucune fiche ${id}.yaml : la présentation porte le nom de ta fiche (prenom.nom.md à côté de prenom.nom.yaml)`);
+    continue;
+  }
+  // Une image de data/photos/ s'écrit ../photos/moi.jpg (voir components/presentation-prof.tsx)
+  for (const [, image] of fs.readFileSync(path.join(DONNEES, "profs", f), "utf8").matchAll(/\.\.\/photos\/([^\s)"'>]+)/g)) {
+    if (!/\.(jpe?g|png|webp)$/i.test(image)) signaler("erreur", `profs/${f}`, `l'image ${image} doit être en .jpg, .png ou .webp (seuls ces formats sont copiés sur le site)`);
+    else if (!photos.has(image)) signaler("erreur", `profs/${f}`, `l'image ${image} n'existe pas dans data/photos/ (ajoute-la avec « Add file → Upload files »)`);
+  }
+}
+const autres = fs.readdirSync(path.join(DONNEES, "profs")).filter((f) => !f.endsWith(".yaml") && !f.endsWith(".md"));
+for (const f of autres) signaler("avertissement", `profs/${f}`, "fichier ignoré : seuls les fichiers .yaml (ta fiche) et .md (ta présentation) sont lus");
 
 // 4. Divers
 verifier(calendrierScolaireSchema, "calendrier-scolaire.yaml");
