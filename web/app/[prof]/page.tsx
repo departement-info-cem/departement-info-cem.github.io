@@ -70,7 +70,8 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
   return (
     <>
       <section className="border-b bg-muted">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row md:items-center">
+        {/* Avec une présentation, la photo reste en face du nom plutôt que centrée sur toute la hauteur */}
+        <div className={`mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 md:flex-row ${presentation ? "md:items-start" : "md:items-center"}`}>
           <AvatarProf prof={p} taille={144} />
           <div className="flex-1 space-y-2">
             <div className="h-1 w-16 rounded bg-cem-vert" />
@@ -102,6 +103,12 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
                 </a>
               )}
             </div>
+            {/* data/profs/<id>.md ; fichier vide : rien */}
+            {presentation && (
+              <div className="max-w-3xl pt-4">
+                <PresentationProf texte={presentation} />
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -150,13 +157,6 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
               <CalendrierProf prof={p.id} plages={p.horaire?.plages} evenements={p.calendrier} sessionId={p.session} />
             </TabsContent>
           </Tabs>
-          {/* Sous l'horaire, que l'étudiant vient d'abord chercher. Fichier .md vide : pas de section. */}
-          {presentation && (
-            <section className="mt-10">
-              <h2 className="mb-4 text-2xl font-bold">Présentation</h2>
-              <PresentationProf texte={presentation} />
-            </section>
-          )}
         </div>
 
         <aside className={`space-y-6 lg:col-start-2 ${avecDispos ? "lg:row-start-2" : "lg:row-start-1"}`}>

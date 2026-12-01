@@ -91,7 +91,7 @@ export default function PageModifier() {
           <h2 className="mb-2 text-2xl font-bold">Ta présentation (facultatif)</h2>
           <div className="space-y-2 text-sm text-muted-foreground">
             <p>
-              Un texte libre sous ton horaire : ton parcours, tes intérêts, tes projets. Il est dans <code>data/profs/prenom.nom.md</code>, à côté de ta fiche, et s&apos;écrit en Markdown comme un README de GitHub :
+              Un texte libre en haut de ta page, sous tes boutons : ton parcours, tes intérêts, tes projets. Il est dans <code>data/profs/prenom.nom.md</code>, à côté de ta fiche, et s&apos;écrit en Markdown comme un README de GitHub :
               titres, listes, liens, tableaux, et du HTML au besoin (sans scripts ni styles). Tant que le fichier est vide, rien ne paraît.
             </p>
             <p>
