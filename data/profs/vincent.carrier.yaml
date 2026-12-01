@@ -10,6 +10,7 @@ role: "Coordination du département"
 photo: vc.png  # fichier dans data/photos/
 github: vcarrier
 linkedin: vincentcarrier
+# site: https://mon-site.com   # ta page perso (bouton « Site web » sur ta page)
 
 cours: [420-3S4-EM, 420-3T5-EM, 420-B74-RO]   # numéros des cours que tu donnes cette session
 session: A2026   # session de l'horaire ci-dessous (A = automne, H = hiver)

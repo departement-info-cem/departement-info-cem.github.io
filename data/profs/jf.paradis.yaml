@@ -10,4 +10,5 @@ actif: false  # pas actif cette session : enlève cette ligne au retour
 photo: jfp.png  # fichier dans data/photos/
 github: paradisjf
 linkedin: jean-francois-paradis-49ab782
+# site: https://mon-site.com   # ta page perso (bouton « Site web » sur ta page)
 

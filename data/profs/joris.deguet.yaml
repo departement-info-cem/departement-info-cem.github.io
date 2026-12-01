@@ -9,6 +9,7 @@ bureau: "E-211"
 photo: joris.jpeg  # fichier dans data/photos/
 github: jorisdeguet
 linkedin: joris-deguet-463781a
+# site: https://mon-site.com   # ta page perso (bouton « Site web » sur ta page)
 
 
 cours: [420-5N6-EM, 420-SN1-RE]   # numéros des cours que tu donnes cette session

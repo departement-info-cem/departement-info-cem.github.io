@@ -9,6 +9,7 @@ bureau: "E-214"
 photo: xg.jpg  # fichier dans data/photos/
 # github: mon-pseudo
 # linkedin: mon-profil
+site: https://scholar.google.com/citations?user=_WnkXlkAAAAJ&hl=fr&oi=ao   # ta page perso (bouton « Site web » sur ta page)
 
 cours: [420-3W6-EM, 420-4A4-EM, 420-Z03-EM]   # numéros des cours que tu donnes cette session
 session: A2026   # session de l'horaire ci-dessous (A = automne, H = hiver)

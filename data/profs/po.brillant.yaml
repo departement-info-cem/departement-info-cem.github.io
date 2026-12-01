@@ -9,6 +9,7 @@ bureau: "E-211"
 photo: pob.jpeg  # fichier dans data/photos/
 github: PierreOlivierBrillant
 linkedin: pierreolivier-brillant
+# site: https://mon-site.com   # ta page perso (bouton « Site web » sur ta page)
 
 
 cours: [420-4W6-EM, 420-5N6-EM]

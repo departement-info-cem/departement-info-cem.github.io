@@ -9,6 +9,7 @@ bureau: "E-212"
 # photo: prenom.jpg     # ajoute ta photo dans data/photos/
 # github: mon-pseudo
 # linkedin: mon-profil
+# site: https://mon-site.com   # ta page perso (bouton « Site web » sur ta page)
 
 cours: [420-1X6-EM, 420-5V6-EM]   # numéros des cours que tu donnes cette session
 session: A2026   # session de l'horaire ci-dessous (A = automne, H = hiver)

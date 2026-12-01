@@ -9,6 +9,7 @@ bureau: "E-211"
 photo: tgj.jpg  # fichier dans data/photos/
 github: MilkyTommy
 linkedin: tommygjoyal
+# site: https://mon-site.com   # ta page perso (bouton « Site web » sur ta page)
 
 cours: [420-3W6-EM, 420-983-EM]   # numéros des cours que tu donnes cette session
 session: A2026   # session de l'horaire ci-dessous (A = automne, H = hiver)
