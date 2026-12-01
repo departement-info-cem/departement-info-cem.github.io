@@ -3,7 +3,6 @@
 <br/>
 
 <img align="left" src="https://raw.githubusercontent.com/PierreOlivierBrillant/PierreOlivierBrillant/main/photo.png" width="320" alt="Photo de Pierre-Olivier" />
-<hr>
 
 ```
 PierreOlivierBrillant@github
