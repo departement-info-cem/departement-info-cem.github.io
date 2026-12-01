@@ -28,7 +28,7 @@ Tout le contenu est dans `data/`, en YAML :
 
 - `data/profs/<courriel>.yaml` : une fiche par prof (modèle : `_modele.yaml`). Mode d'emploi pour les profs :
   https://info.cegepmontpetit.ca/modifier-mon-profil
-- `data/profs/<courriel>.md` : sa présentation en Markdown, affichée sous son horaire. Vide, rien ne paraît.
+- `data/profs/<courriel>.md` : sa présentation en Markdown, affichée en haut de sa page, sous ses boutons. Vide, rien ne paraît.
 - `data/programmes/` : les grilles de cours ; `data/cours.yaml` : le catalogue des cours, auxquels les grilles renvoient par numéro.
 - `data/cours-service.yaml`, `data/laboratoires.yaml`, `data/faq.yaml`, `data/bot.yaml` (le bot d'orientation), `data/logiciels.yaml`.
 - `data/photos/` : les photos des profs.

@@ -28,11 +28,11 @@ describe("présentation d'un prof (Markdown comme un README de GitHub)", () => {
     expect(html).not.toContain("javascript:");
   });
 
-  it("descend les titres de deux niveaux (la page a son h1 et la section, son h2)", () => {
+  it("descend les titres d'un niveau (le h1 de la page est le nom du prof)", () => {
     const html = rendu("# Bonjour\n\n## Parcours");
-    expect(html).toContain("<h3>Bonjour</h3>");
-    expect(html).toContain("<h4>Parcours</h4>");
-    expect(html).not.toMatch(/<h[12]/);
+    expect(html).toContain("<h2>Bonjour</h2>");
+    expect(html).toContain("<h3>Parcours</h3>");
+    expect(html).not.toContain("<h1");
   });
 
   it("sert les images de data/photos/ depuis /photos/", () => {
