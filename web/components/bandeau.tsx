@@ -87,7 +87,8 @@ function Contenu({ resume, lien }: { resume: ResumeMaintenant; lien: (id: string
         return (
         <li key={p.id}>
           <Link href={`/${p.id}`} className="hover:underline">
-            {l.niveau === "mon-prof" && <Star className="size-3.5 fill-cem-jaune text-cem-jaune" aria-label="Ton prof" />}
+            {/* inline : les svg sont en block par défaut (Tailwind), l'étoile passerait au-dessus du nom */}
+            {l.niveau === "mon-prof" && <Star className="mr-1.5 inline size-3.5 fill-cem-jaune align-[-0.125em] text-cem-jaune" aria-label="Ton prof" />}
             <strong>{p.nom}</strong>
             {l.niveau === "meme-cours" && <span className="text-cem-gris-2"> ({l.cours.map(court).join(", ")})</span>} · {e.local ?? p.bureau ?? "local à confirmer"}
             {e.centreAide && " (centre d'aide)"} <span className="text-cem-gris-2">jusqu&apos;à {e.fin}</span>
