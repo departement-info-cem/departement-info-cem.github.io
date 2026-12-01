@@ -26,8 +26,10 @@ const STYLE = [
   "prose-code:font-normal prose-code:before:content-none prose-code:after:content-none",
   "[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5",
   "[&_.task-list-item]:list-none",
-  // À côté d'une image flottante (<img align="left">), un bloc de code trop serré passe dessous (sur téléphone)
-  "prose-pre:min-w-64",
+  // Image flottante (<img align="left">), comme sur GitHub : 20 px d'espace à côté, et le bloc qui la suit commence à
+  // sa hauteur (GitHub ne met pas de marge en haut des blocs, prose oui). Un bloc de code trop serré à côté passe
+  // dessous (sur téléphone), séparé de l'image par sa marge du bas.
+  "[&_img[align=left]]:mr-5 [&_img[align=right]]:ml-5 [&_img[align]]:mb-4 [&_img[align]+*]:mt-0 prose-pre:min-w-64",
   // Titres décalés (# → h3, ## → h4, ### → h5) : une taille par niveau, sous le h2 « Présentation » ; prose ne stylise pas h5 et h6
   "prose-h3:text-[1.4em] prose-h4:text-[1.2em] [&_h5]:text-[1.05em] [&_:is(h5,h6)]:font-semibold [&_:is(h5,h6)]:text-(--tw-prose-headings)",
 ].join(" ");
