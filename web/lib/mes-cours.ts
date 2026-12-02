@@ -44,6 +44,12 @@ export function profsDuGroupe(no: string, groupe: string | undefined, session: s
   return [...new Set((donnees.groupes[canonique] ?? []).filter((g) => g.groupe === groupe && (!session || g.session === session)).map((g) => g.prof))];
 }
 
+/** Les noms des profs d'une occupation de local : ceux de la fiche qui l'a inscrite, sinon ceux du groupe (horaire officiel). */
+export function profsDeLOccupation(o: { cours?: string; groupe?: string; prof?: string }, session: string | undefined, donnees: Pick<DonneesMesCours, "groupes" | "cours" | "profs">): string[] {
+  if (o.prof) return o.prof.split(", ");
+  return o.cours ? profsDuGroupe(o.cours, o.groupe, session, donnees).flatMap((id) => (donnees.profs[id] ? [donnees.profs[id].nom] : [])) : [];
+}
+
 /** « 5N6 gr. 1020 » */
 export const libelle = (m: Pick<MonCours, "cours" | "groupe">) => `${court(m.cours)}${m.groupe ? ` gr. ${m.groupe}` : ""}`;
 

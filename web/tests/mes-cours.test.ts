@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { donneesMesCours } from "@/lib/donnees";
-import { aVenir, basculer, garderMonGroupe, court, ecrireParamCours, estPerime, lireParamCours, evenementsPourMoi, libelle, lienAvecMoi, nettoyer, profsDuGroupe, rencontresDuGroupe, trierPourMoi, type InfoProfMesCours, type MonCours } from "@/lib/mes-cours";
+import { aVenir, basculer, garderMonGroupe, court, ecrireParamCours, estPerime, lireParamCours, evenementsPourMoi, libelle, lienAvecMoi, nettoyer, profsDeLOccupation, profsDuGroupe, rencontresDuGroupe, trierPourMoi, type InfoProfMesCours, type MonCours } from "@/lib/mes-cours";
 import { construireCalendrier } from "@/lib/calendrier";
 import { adresseAvecCours } from "@/components/partager-page";
 import { calendrierScolaire } from "@/lib/donnees";
@@ -64,6 +64,12 @@ describe("donneesMesCours (fiches figées)", () => {
     // Une fiche d'une autre session, ou un cours sans groupe : on ne devine pas
     expect(profsDuGroupe("420-5M6-EM", "1020", "H2027", d)).toEqual([]);
     expect(profsDuGroupe("420-5M6-EM", undefined, "A2026", d)).toEqual([]);
+  });
+  it("nomme les profs d'une occupation de local : ceux de la fiche, sinon ceux du groupe", () => {
+    expect(profsDeLOccupation({ cours: "420-5M6-EM", groupe: "1020", prof: "A B, C D" }, "A2026", d)).toEqual(["A B", "C D"]);
+    expect(profsDeLOccupation({ cours: "420-5N6-EM", groupe: "1020" }, "A2026", d)).toEqual([d.profs["joris.deguet"].nom]);
+    // Une réservation sans cours : personne
+    expect(profsDeLOccupation({}, "A2026", d)).toEqual([]);
   });
 });
 
