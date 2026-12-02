@@ -1,11 +1,13 @@
 "use client";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import Link from "next/link";
 import { BookOpen, Clock, Info, MapPin, Printer, User, Users } from "lucide-react";
 import type { TypePlage } from "@/app/_types/prof";
 import { LIBELLES_TYPES_PLAGE } from "@/app/_types/prof";
 import { COULEURS_TYPES, couleurBordure, ordreDesCours, positionnerPlages, type PlageAffichee, type PlagePositionnee } from "@/lib/horaire";
 import { heureEnMinutes, JOURS_OUVRABLES, jourDeLaSemaine, LIBELLES_JOURS, minutesEnHeure } from "@/lib/temps";
 import { useMaintenant } from "@/app/_hooks/use-maintenant";
+import { useMesCours } from "@/app/_contexts/mes-cours-context";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { ContenuBloc, textesPlage } from "@/components/bloc-horaire";
@@ -172,12 +174,30 @@ function FenetrePlage({ p, cours, coursOrdonnes }: { p: PlagePositionnee; cours:
   const t = textesPlage(p, cours);
   const type = LIBELLES_TYPES_PLAGE[p.type];
   const couleurs = COULEURS_TYPES[p.type];
+  // Les noms viennent des fiches : on retrouve la page du prof par son nom (introuvable, il reste en texte)
+  const { profs } = useMesCours();
+  const pageDe = (nom: string) => Object.entries(profs).find(([, x]) => x.nom === nom)?.[0];
+  const noms = t.noms.map((nom, i) => {
+    const id = pageDe(nom);
+    return (
+      <Fragment key={nom}>
+        {i > 0 && ", "}
+        {id ? (
+          <Link href={`/${id}`} className="font-medium text-primary underline underline-offset-2 hover:text-foreground">
+            {nom}
+          </Link>
+        ) : (
+          nom
+        )}
+      </Fragment>
+    );
+  });
   const lignes = [
-    { Icone: Clock, texte: `${LIBELLES_JOURS[p.jourNormalise]}, ${p.debut}–${p.fin}` },
-    p.local && { Icone: MapPin, texte: `Local ${p.local}` },
-    t.noms.length > 0 && { Icone: t.noms.length > 1 ? Users : User, texte: t.noms.join(", ") },
-    t.nomCours && { Icone: BookOpen, texte: t.nomCours },
-    p.precision && { Icone: Info, texte: p.precision },
+    { Icone: Clock, cle: "heure", contenu: `${LIBELLES_JOURS[p.jourNormalise]}, ${p.debut}–${p.fin}` },
+    p.local && { Icone: MapPin, cle: "local", contenu: `Local ${p.local}` },
+    t.noms.length > 0 && { Icone: t.noms.length > 1 ? Users : User, cle: "profs", contenu: noms },
+    t.nomCours && { Icone: BookOpen, cle: "cours", contenu: t.nomCours },
+    p.precision && { Icone: Info, cle: "precision", contenu: p.precision },
   ].filter((l) => !!l);
   const numero = [p.cours, p.groupe && `groupe ${p.groupe}`].filter(Boolean).join(" · ");
   return (
@@ -196,10 +216,10 @@ function FenetrePlage({ p, cours, coursOrdonnes }: { p: PlagePositionnee; cours:
         )}
       </div>
       <ul className="space-y-2">
-        {lignes.map(({ Icone, texte }) => (
-          <li key={texte} className="flex items-start gap-2.5">
+        {lignes.map(({ Icone, cle, contenu }) => (
+          <li key={cle} className="flex items-start gap-2.5">
             <Icone className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-            {texte}
+            <span>{contenu}</span>
           </li>
         ))}
       </ul>
