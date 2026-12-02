@@ -187,10 +187,11 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
           {aide.length > 0 && (
             <div className="rounded-lg border bg-card p-4">
               <h2 className="mb-2 font-bold">Peut aussi aider en</h2>
-              <ul className="flex flex-wrap gap-1 text-xs">
+              {/* Le nom du cours, que les étudiants retiennent mieux que le sigle */}
+              <ul className="space-y-1 text-sm">
                 {aide.map((c) => (
-                  <li key={c} title={cours[c]?.nom} className="rounded-full border px-2 py-0.5">
-                    {court(c)}
+                  <li key={c} title={c}>
+                    {cours[c]?.nom ?? court(c)}
                   </li>
                 ))}
               </ul>

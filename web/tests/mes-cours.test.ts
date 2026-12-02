@@ -82,6 +82,11 @@ describe("mon calendrier", () => {
     expect(evts.map((e) => e.titre)).toEqual(["5N6 · Examen final", "5N6 · Cours annulé (Joris Deguet)"]);
     expect(evts[1]).toMatchObject({ type: "absence", cours: "420-5N6-EM", groupe: "1020" });
   });
+  it("le nom du cours au lieu du sigle, et un titre pour un déplacement qui n'en a pas", () => {
+    const avecDeplacement = { ...prof, calendrier: [...prof.calendrier, { date: "2026-12-10", remplace: "2026-12-09", type: "deplacement" as const, cours: "420-5N6-EM" }] };
+    const titres = evenementsPourMoi(mes, { "joris.deguet": avecDeplacement }, () => "Applications mobiles").map((e) => e.titre);
+    expect(titres).toEqual(["Applications mobiles · Examen final", "Applications mobiles · Cours annulé (Joris Deguet)", "Applications mobiles · Cours déplacé"]);
+  });
   it("à venir : l'évaluation, puis mon cours annulé par l'absence", () => {
     const plages = [{ jour: "lundi", debut: "15:00", fin: "18:00", type: "cours" as const, cours: "420-5N6-EM", groupe: "1020" }];
     const jours = construireCalendrier(calendrierScolaire(), { plages, evenements: evts, sessionId: "A2026" });

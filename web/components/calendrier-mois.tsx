@@ -6,6 +6,8 @@ import type { EvenementProf, Plage } from "@/app/_types/prof";
 import { construireCalendrier, semainesDuMois, type EvenementJour, type JourCalendrier } from "@/lib/calendrier";
 import { dateDepuisIso, formaterDate, isoDepuisDate, LIBELLES_JOURS, MOIS } from "@/lib/temps";
 import { useMaintenant } from "@/app/_hooks/use-maintenant";
+import { useMesCours } from "@/app/_contexts/mes-cours-context";
+import { nomDuCours } from "@/lib/mes-cours";
 import { COULEURS_TYPES, couleurBordure, ordreDesCours } from "@/lib/horaire";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -75,6 +77,7 @@ export function CalendrierMois({
   /** le filtre « Calendrier du cégep » est d'abord désactivé (Mon calendrier) */
   sansCalendrierScolaire?: boolean;
 }) {
+  const { cours: index } = useMesCours();
   const maintenant = useMaintenant(3_600_000);
   const isoActuel = maintenant ? isoDepuisDate(maintenant) : undefined;
   const session = scolaire.sessions.find((s) => s.id === sessionId) ?? scolaire.sessions.find((s) => isoActuel && isoActuel <= s.fin) ?? scolaire.sessions[0];
@@ -163,7 +166,7 @@ export function CalendrierMois({
                       {e.titre}
                       {e.heure && ` · ${e.heure}`}
                       {e.local && ` · ${e.local}`}
-                      {e.cours && ` (${e.cours})`}
+                      {e.cours && ` (${nomDuCours(e.cours, index)})`}
                     </span>
                   ))}
               </div>
@@ -237,7 +240,7 @@ export function CalendrierMois({
                 </div>
                 {e.annulee && <div className="text-sm font-bold uppercase">{e.annulee[0].toUpperCase() + e.annulee.slice(1)}</div>}
                 <div className="text-sm opacity-90">
-                  {[e.heure, e.cours, e.local && `local ${e.local}`].filter(Boolean).join(" · ")}
+                  {[e.heure, e.cours && nomDuCours(e.cours, index), e.local && `local ${e.local}`].filter(Boolean).join(" · ")}
                 </div>
                 {e.description && <p className="text-sm">{e.description}</p>}
               </li>

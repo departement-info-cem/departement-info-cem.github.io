@@ -6,11 +6,11 @@ import { AVenir } from "@/components/a-venir";
 import { AjoutCours } from "@/components/choix-groupe";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { bouton } from "@/lib/bouton";
-import { libelle } from "@/lib/mes-cours";
+import { libelle, nomDuCours } from "@/lib/mes-cours";
 
 // En haut de la liste des profs : mes cours, ou l'invitation à les indiquer.
 export function ResumeMesCours() {
-  const { mesCours } = useMesCours();
+  const { mesCours, cours: index } = useMesCours();
   const { jours } = useMonCalendrier();
   return (
     <div className="mb-6 space-y-3">
@@ -20,8 +20,9 @@ export function ResumeMesCours() {
         <>
           <span className="font-semibold">Mes cours :</span>
           {mesCours.map((m) => (
-            <span key={`${m.cours}|${m.groupe ?? ""}`} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-              {libelle(m)}
+            <span key={`${m.cours}|${m.groupe ?? ""}`} title={libelle(m)} className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+              {nomDuCours(m.cours, index)}
+              {m.groupe && ` · gr. ${m.groupe}`}
             </span>
           ))}
           <span className="text-muted-foreground">: tes profs sont en premier.</span>

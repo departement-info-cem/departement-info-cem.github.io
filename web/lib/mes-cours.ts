@@ -31,6 +31,9 @@ export type Lien = { niveau: "mon-prof" | "meme-cours" | null; cours: string[] }
 /** 420-5N6-EM -> 5N6 */
 export const court = (no: string) => no.replace(/^420-/, "").replace(/-(EM|RE)$/, "");
 
+/** « Applications mobiles avancées » : c'est le nom que les étudiants retiennent, plus que le sigle. Hors du catalogue (cours d'un autre département dans un labo) : le numéro. */
+export const nomDuCours = (no: string, index: DonneesMesCours["cours"]) => index[no.toUpperCase()]?.nom ?? no;
+
 /** « 5N6 gr. 1020 » */
 export const libelle = (m: Pick<MonCours, "cours" | "groupe">) => `${court(m.cours)}${m.groupe ? ` gr. ${m.groupe}` : ""}`;
 
@@ -83,18 +86,21 @@ export function trierPourMoi<T>(liste: T[], lien: (t: T) => Lien): T[] {
 /**
  * Les dates de mes profs qui me concernent, pour mon calendrier : celles de mes cours (et de mon groupe),
  * et leurs absences, qui annulent mes séances avec eux. Une date modifiée par le prof suit toute seule.
+ * Les titres commencent par le cours : son sigle par défaut, ou ce que donne nomCours (son nom, là où il y a la place).
  */
-export function evenementsPourMoi(mesCours: MonCours[], profs: DonneesMesCours["profs"]): EvenementProf[] {
+export function evenementsPourMoi(mesCours: MonCours[], profs: DonneesMesCours["profs"], nomCours: (no: string) => string = court): EvenementProf[] {
   return mesCours.flatMap((m) => {
     const p = m.prof ? profs[m.prof] : undefined;
     if (!p) return [];
     return p.calendrier.flatMap((e): EvenementProf[] => {
       if (!e.cours) {
         // Une absence sans cours précisé annule tous ses cours : ici, seulement mon groupe
-        return e.type === "absence" ? [{ ...e, cours: m.cours, groupe: m.groupe, titre: `${court(m.cours)} · Cours annulé (${p.nom})` }] : [];
+        return e.type === "absence" ? [{ ...e, cours: m.cours, groupe: m.groupe, titre: `${nomCours(m.cours)} · Cours annulé (${p.nom})` }] : [];
       }
       if (e.cours !== m.cours || (e.groupe && m.groupe && e.groupe !== m.groupe)) return [];
-      return [{ ...e, titre: e.titre && `${court(m.cours)} · ${e.titre}` }];
+      // Un déplacement sans titre en reçoit un : sinon le calendrier écrit « 420-5N6-EM déplacé »
+      const titre = e.titre ?? (e.type === "deplacement" ? "Cours déplacé" : undefined);
+      return [{ ...e, titre: titre && `${nomCours(m.cours)} · ${titre}` }];
     });
   });
 }
