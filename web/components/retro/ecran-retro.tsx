@@ -143,6 +143,10 @@ const PAS_ICI =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="menu"], [role="menubar"], [role="listbox"], [role="tablist"], [role="radiogroup"], [role="slider"], [role="spinbutton"], [role="combobox"], [role="grid"], [role="tree"], [role="dialog"], [role="application"]';
 const PAS_ESPACE = 'button, a[href], summary, [role="button"], [role="checkbox"], [role="switch"]';
 
+// Le jeu du terminal de la salle réseau : sur cette page, c'est devant ce terminal qu'on est assis.
+const JEU_RESEAU = "/jeux/reseau/";
+const surJeuReseau = (page: string) => `${page.replace(/\/$/, "")}/` === JEU_RESEAU;
+
 function Salle() {
   const [debout, setDebout] = useState(false);
   const router = useRouter();
@@ -153,6 +157,9 @@ function Salle() {
     setPageDepart(page);
     setDebout(false);
   }
+  // La page restée sur son propre ordinateur pendant qu'on joue dans la salle réseau, pour y retourner
+  const [pageMoi, setPageMoi] = useState(surJeuReseau(page) ? "/" : page);
+  if (!surJeuReseau(page) && page !== pageMoi) setPageMoi(page);
 
   const surTouche = useEffectEvent((e: KeyboardEvent) => {
     if (debout || e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !TOUCHES_SALLE.has(e.code)) return;
@@ -170,10 +177,11 @@ function Salle() {
   if (!debout) return null;
   return (
     <Salle3D
+      assis={surJeuReseau(page) ? "reseau" : "moi"}
       rassis={() => setDebout(false)}
-      aller={(href) => {
+      aller={(place) => {
         setDebout(false);
-        router.push(href);
+        router.push(place === "reseau" ? JEU_RESEAU : pageMoi);
       }}
     />
   );

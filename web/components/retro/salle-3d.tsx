@@ -18,6 +18,7 @@ import {
   YEUX_DEBOUT,
   type Face,
   type Orientation,
+  type Place,
   type Pose,
   type Poste,
 } from "@/lib/salle";
@@ -138,13 +139,15 @@ function synchroniser(a: Element, b: Element) {
 }
 
 type Props = {
-  /** On s'est rassis devant son ordinateur : retour au site. */
+  /** L'ordinateur où l'on est assis, qui affiche la page en cours : sa place, ou le terminal de la salle réseau (le jeu). */
+  assis: Place;
+  /** On s'est rassis devant le même ordinateur : retour à la page. */
   rassis: () => void;
-  /** On s'est assis devant un autre ordinateur, qui mène à cette page. */
-  aller: (href: string) => void;
+  /** On s'est assis devant l'autre ordinateur : sa page. */
+  aller: (place: Place) => void;
 };
 
-export function Salle3D({ rassis, aller }: Props) {
+export function Salle3D({ assis, rassis, aller }: Props) {
   const racine = useRef<HTMLDivElement>(null);
   const camera = useRef<HTMLDivElement>(null);
   const defilement = useRef<HTMLDivElement>(null);
@@ -155,21 +158,21 @@ export function Salle3D({ rassis, aller }: Props) {
     const h = document.documentElement.clientHeight;
     return { l, h, echelle: (ECRAN_LARGEUR * CM) / l, ecranH: hauteurEcran(l, h), defilement: window.scrollY };
   });
-  const [decor] = useState(() => ({ faces: facesSalle(mesures.ecranH), postes: postes(), obstacles: obstacles() }));
-  const moi = decor.postes.find((p) => p.place === "moi")!;
+  const [decor] = useState(() => ({ faces: facesSalle(mesures.ecranH, assis), postes: postes(), obstacles: obstacles() }));
+  const depart = decor.postes.find((p) => p.place === assis)!;
   const [invite, setInvite] = useState<Poste | null>(null);
-  const [ou, setOu] = useState(lieu(moi.x));
+  const [ou, setOu] = useState(lieu(depart.x));
   const [libre, setLibre] = useState(false);
 
   const etat = useRef({
-    pose: poseAssise(moi, mesures.ecranH),
+    pose: poseAssise(depart, mesures.ecranH),
     touches: new Set<string>(),
     course: false,
     vy: 0,
     trajet: null as Trajet | null,
     relache: 0,
     invite: null as Poste | null,
-    ou: lieu(moi.x),
+    ou: lieu(depart.x),
   });
 
   function appliquer(p: Pose) {
@@ -188,7 +191,7 @@ export function Salle3D({ rassis, aller }: Props) {
 
   function asseoir(p: Poste) {
     if (document.pointerLockElement) document.exitPointerLock();
-    partir(poseAssise(p, mesures.ecranH), DUREE_ASSEOIR, false, () => (p.place === "reseau" ? aller("/jeux/reseau/") : rassis()));
+    partir(poseAssise(p, mesures.ecranH), DUREE_ASSEOIR, false, () => (p.place === assis ? rassis() : aller(p.place!)));
   }
 
   // Avant le premier affichage : la copie de la page dans l'écran, la caméra assise devant, et le vrai site
@@ -202,7 +205,7 @@ export function Salle3D({ rassis, aller }: Props) {
     // Puis on se lève ; on a les commandes une fois debout. La salle reste presque transparente (.salle-prepare)
     // pendant quelques images : le navigateur la dessine sans qu'on la voie, et elle apparaît nette d'un coup.
     const e = etat.current;
-    e.trajet = { de: { ...e.pose }, a: poseDebout(moi, mesures.ecranH), debut: performance.now() + 150, duree: animationsReduites ? 0 : DUREE_LEVER, lever: true, fin: () => setLibre(true) };
+    e.trajet = { de: { ...e.pose }, a: poseDebout(depart, mesures.ecranH), debut: performance.now() + 150, duree: animationsReduites ? 0 : DUREE_LEVER, lever: true, fin: () => setLibre(true) };
     const rendusInertes = Array.from(document.body.children).filter((e): e is HTMLElement => e !== bloc && e instanceof HTMLElement && !e.inert);
     rendusInertes.forEach((e) => (e.inert = true));
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -220,6 +223,9 @@ export function Salle3D({ rassis, aller }: Props) {
     let precedent = performance.now();
     let id = requestAnimationFrame(boucle);
     function boucle(maintenant: number) {
+      // La salle vient d'être retirée (on s'est rassis, la fenêtre a changé de taille) : React a déjà vidé les refs,
+      // mais n'a pas encore annulé cette image
+      if (!racine.current || !camera.current) return;
       const dt = Math.min(0.05, (maintenant - precedent) / 1000);
       precedent = maintenant;
       const e = etat.current;
@@ -278,10 +284,10 @@ export function Salle3D({ rassis, aller }: Props) {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       e.course = ev.shiftKey;
       if (ev.code === "Escape") {
-        // Échap qui vient de libérer la souris ne compte pas ; sinon, on retourne s'asseoir à sa place
+        // Échap qui vient de libérer la souris ne compte pas ; sinon, on retourne s'asseoir là où on était
         ev.stopImmediatePropagation();
         ev.preventDefault();
-        if (performance.now() - e.relache > 300 && !e.trajet) asseoir(moi);
+        if (performance.now() - e.relache > 300 && !e.trajet) asseoir(depart);
         return;
       }
       if (e.trajet) {
@@ -338,7 +344,7 @@ export function Salle3D({ rassis, aller }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const ecran = reperes(moi, mesures.ecranH).ecran;
+  const { ecran, derriere } = reperes(depart, mesures.ecranH);
 
   return (
     <div ref={racine} className="salle salle-prepare" style={{ "--cm": `${CM}px` } as CSSProperties} aria-label="Salle de classe en 3D" role="application">
@@ -347,9 +353,9 @@ export function Salle3D({ rassis, aller }: Props) {
           <FaceSalle key={i} f={f} ecranH={mesures.ecranH} />
         ))}
         {/* Derrière l'écran, du noir : rien ne passe par les bords de l'écran en retrait */}
-        <div className="salle-face salle-noir" style={placer(ecran.x, ecran.y, ecran.z - 0.5, ECRAN_LARGEUR + 4, mesures.ecranH + 4, "avant", 1)} />
+        <div className="salle-face salle-noir" style={placer(derriere.x, ecran.y, derriere.z, ECRAN_LARGEUR + 4, mesures.ecranH + 4, depart.vers, 1)} />
         {/* L'écran : la copie de la page, à la taille de la fenêtre, réduite à 32 cm de large */}
-        <div className="salle-face salle-ecran" style={placer(ecran.x, ecran.y, ecran.z, mesures.l, mesures.h, "avant", 1, mesures.echelle)}>
+        <div className="salle-face salle-ecran" style={placer(ecran.x, ecran.y, ecran.z, mesures.l, mesures.h, depart.vers, 1, mesures.echelle)}>
           <div ref={defilement} className="salle-defilement" />
         </div>
       </div>
@@ -401,10 +407,16 @@ function Contenu({ f, ecranH }: { f: Face; ecranH: number }) {
     );
   }
   switch (f.contenu) {
-    case "tableau":
+    case "tableau-1":
       return (
-        <div className="salle-texte salle-craie">
+        <div className="salle-texte salle-feutre">
           {"420-1B3-EM   Programmation 1\n\nwhile (vivant) {\n    apprendre();\n}\n\nExamen : jeudi !          Ctrl+S, souvent."}
+        </div>
+      );
+    case "tableau-2":
+      return (
+        <div className="salle-texte salle-feutre">
+          {"Aujourd'hui : les tableaux\n\n  [ 3 | 8 | 1 | 9 ]\n        trier()\n  [ 1 | 3 | 8 | 9 ]\n\nTP2 : vendredi, 23 h 59"}
         </div>
       );
     case "rtfm":
