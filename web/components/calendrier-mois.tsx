@@ -9,6 +9,8 @@ import { useMaintenant } from "@/app/_hooks/use-maintenant";
 import { COULEURS_TYPES, couleurBordure, ordreDesCours } from "@/lib/horaire";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { LiensSitesCours } from "@/components/liens-sites-cours";
+import { useMesCours } from "@/app/_contexts/mes-cours-context";
 
 // Calendrier mensuel d'un prof : congés du cégep + séances de ses cours + ses propres dates.
 // Inspiré du composant MainDocsCalendar du cours 5N6.
@@ -76,6 +78,8 @@ export function CalendrierMois({
   sansCalendrierScolaire?: boolean;
 }) {
   const maintenant = useMaintenant(3_600_000);
+  // Numéro (et anciens numéros) -> nom et site du cours, pour la fenêtre d'un jour
+  const { cours } = useMesCours();
   const isoActuel = maintenant ? isoDepuisDate(maintenant) : undefined;
   const session = scolaire.sessions.find((s) => s.id === sessionId) ?? scolaire.sessions.find((s) => isoActuel && isoActuel <= s.fin) ?? scolaire.sessions[0];
   const [mois, setMois] = useState<{ annee: number; mois: number } | null>(null);
@@ -243,6 +247,7 @@ export function CalendrierMois({
               </li>
             ))}
           </ul>
+          <LiensSitesCours numeros={filtrer(jourChoisi ?? undefined).map((e) => e.cours)} cours={cours} />
         </DialogContent>
       </Dialog>
     </div>
