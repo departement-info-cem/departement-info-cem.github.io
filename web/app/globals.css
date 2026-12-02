@@ -653,6 +653,8 @@ html:has(.bandeau-bas) { scroll-padding-bottom: 3rem; }
 .salle-table { background: color-mix(in srgb, var(--p) 10%, #000); box-shadow: inset 0 0 0 var(--arete) var(--p-2); }
 .salle-moniteur, .salle-boitier { background: color-mix(in srgb, var(--p) 7%, #000); box-shadow: inset 0 0 0 var(--arete) var(--p-2); }
 .salle-chaise { background: color-mix(in srgb, var(--p) 4%, #000); }
+/* L'anneau sous le siège des chaises hautes : seulement son contour */
+.salle-repose-pied { background: transparent; }
 .salle-cadre { background: color-mix(in srgb, var(--p) 12%, #000); }
 .salle-noir { background: #000; box-shadow: none; }
 .salle-clavier {
@@ -660,7 +662,8 @@ html:has(.bandeau-bas) { scroll-padding-bottom: 3rem; }
   background-image: linear-gradient(90deg, var(--p-4) calc(var(--cm) * 0.3), transparent 0), linear-gradient(var(--p-4) calc(var(--cm) * 0.3), transparent 0);
   background-size: calc(var(--cm) * 2) calc(var(--cm) * 2);
 }
-.salle-tableau { background: color-mix(in srgb, var(--p) 6%, #000); box-shadow: inset 0 0 0 calc(var(--cm) * 2) var(--p-3); }
+/* Les tableaux blancs : la seule grande surface claire de la salle, écrite au feutre, en sombre */
+.salle-tableau { background: color-mix(in srgb, var(--p) 40%, #000); box-shadow: inset 0 0 0 calc(var(--cm) * 1.5) var(--p-2); }
 /* La nuit dehors : un ciel étoilé derrière les croisillons de la fenêtre */
 .salle-fenetre {
   background:
@@ -692,7 +695,7 @@ html:has(.bandeau-bas) { scroll-padding-bottom: 3rem; }
   color: var(--p);
   text-shadow: 0 0 calc(var(--cm) * 0.8) var(--p);
 }
-.salle-craie { font-size: calc(var(--cm) * 9); }
+.salle-feutre { font-size: calc(var(--cm) * 11); color: #000; text-shadow: none; }
 .salle-affiche-texte { font-size: calc(var(--cm) * 7); text-align: center; }
 .salle-grand { font-size: calc(var(--cm) * 12); }
 .salle-horloge { font-size: calc(var(--cm) * 20); }
