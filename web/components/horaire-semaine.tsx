@@ -1,7 +1,7 @@
 "use client";
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, Clock, Info, MapPin, Printer, User, Users } from "lucide-react";
+import { BookOpen, Clock, Info, MapPin, Printer } from "lucide-react";
 import type { TypePlage } from "@/app/_types/prof";
 import { LIBELLES_TYPES_PLAGE } from "@/app/_types/prof";
 import { COULEURS_TYPES, couleurBordure, ordreDesCours, positionnerPlages, type PlageAffichee, type PlagePositionnee } from "@/lib/horaire";
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ContenuBloc, textesPlage } from "@/components/bloc-horaire";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { LiensSitesCours } from "@/components/liens-sites-cours";
+import { AvatarProf } from "@/components/carte-prof";
 
 export type InfoCours = Record<string, { no: string; nom: string; url?: string }>;
 
@@ -174,39 +175,45 @@ function FenetrePlage({ p, cours, coursOrdonnes }: { p: PlagePositionnee; cours:
   const t = textesPlage(p, cours);
   const type = LIBELLES_TYPES_PLAGE[p.type];
   const couleurs = COULEURS_TYPES[p.type];
-  // Les noms viennent des fiches : on retrouve la page du prof par son nom (introuvable, il reste en texte)
+  // Une présence au centre d'aide a pour titre le nom du prof : ici, le type en titre, et le prof dessous avec sa photo
+  const titre = t.nomsEnTitre ? type : t.titre;
+  // Les noms viennent des fiches : on retrouve le prof par son nom, pour sa photo et sa page (introuvable : son nom seul)
   const { profs } = useMesCours();
-  const pageDe = (nom: string) => Object.entries(profs).find(([, x]) => x.nom === nom)?.[0];
-  const noms = t.noms.map((nom, i) => {
-    const id = pageDe(nom);
-    return (
-      <Fragment key={nom}>
-        {i > 0 && ", "}
-        {id ? (
-          <Link href={`/${id}`} className="font-medium text-primary underline underline-offset-2 hover:text-foreground">
-            {nom}
-          </Link>
-        ) : (
-          nom
-        )}
-      </Fragment>
-    );
+  const profsPlage = (t.nomsEnTitre ? (p.noms ?? []) : t.noms).map((nom) => {
+    const id = Object.entries(profs).find(([, x]) => x.nom === nom)?.[0];
+    return { nom, id, photo: id ? profs[id].photo : undefined };
   });
-  const lignes = [
-    { Icone: Clock, cle: "heure", contenu: `${LIBELLES_JOURS[p.jourNormalise]}, ${p.debut}–${p.fin}` },
-    p.local && { Icone: MapPin, cle: "local", contenu: `Local ${p.local}` },
-    t.noms.length > 0 && { Icone: t.noms.length > 1 ? Users : User, cle: "profs", contenu: noms },
-    t.nomCours && { Icone: BookOpen, cle: "cours", contenu: t.nomCours },
-    p.precision && { Icone: Info, cle: "precision", contenu: p.precision },
-  ].filter((l) => !!l);
+  // Une ligne par renseignement : son icône, ou la photo du prof, à la hauteur d'une ligne de texte
+  const icone = (Icone: typeof Clock) => <Icone className="size-5 shrink-0 text-muted-foreground" aria-hidden />;
+  const lignes: { cle: string; icone: ReactNode; contenu: ReactNode }[] = [
+    { cle: "heure", icone: icone(Clock), contenu: `${LIBELLES_JOURS[p.jourNormalise]}, ${p.debut}–${p.fin}` },
+    ...(p.local ? [{ cle: "local", icone: icone(MapPin), contenu: `Local ${p.local}` }] : []),
+    ...profsPlage.map(({ nom, id, photo }) => ({
+      cle: `prof ${nom}`,
+      icone: (
+        <span className="shrink-0">
+          <AvatarProf prof={{ nom, photo }} taille={20} />
+        </span>
+      ),
+      contenu: id ? (
+        <Link href={`/${id}`} className="font-medium text-primary underline underline-offset-2 hover:text-foreground">
+          {nom}
+        </Link>
+      ) : (
+        nom
+      ),
+    })),
+    ...(t.nomCours ? [{ cle: "cours", icone: icone(BookOpen), contenu: t.nomCours }] : []),
+    ...(p.precision ? [{ cle: "precision", icone: icone(Info), contenu: p.precision }] : []),
+  ];
   const numero = [p.cours, p.groupe && `groupe ${p.groupe}`].filter(Boolean).join(" · ");
   return (
     <>
       <div className="space-y-2 pr-8">
-        <DialogTitle className="text-lg leading-snug font-semibold">{t.titre}</DialogTitle>
-        {(type !== t.titre || numero) && (
+        <DialogTitle className="text-lg leading-snug font-semibold">{titre}</DialogTitle>
+        {(type !== titre || numero) && (
           <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {type !== t.titre && (
+            {type !== titre && (
               <span className="rounded px-1.5 py-0.5 text-xs font-semibold" style={{ background: couleurs.fond, color: couleurs.texte, boxShadow: p.type === "cours" ? `inset 3px 0 0 ${couleurBordure(p, coursOrdonnes)}` : undefined }}>
                 {type}
               </span>
@@ -216,9 +223,9 @@ function FenetrePlage({ p, cours, coursOrdonnes }: { p: PlagePositionnee; cours:
         )}
       </div>
       <ul className="space-y-2">
-        {lignes.map(({ Icone, cle, contenu }) => (
-          <li key={cle} className="flex items-start gap-2.5">
-            <Icone className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+        {lignes.map(({ cle, icone, contenu }) => (
+          <li key={cle} className="flex items-start gap-2.5 leading-5">
+            {icone}
             <span>{contenu}</span>
           </li>
         ))}

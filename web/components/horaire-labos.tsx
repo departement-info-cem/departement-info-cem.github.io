@@ -6,7 +6,9 @@ import type { Laboratoire } from "@/app/_types/divers";
 import { useMaintenant } from "@/app/_hooks/use-maintenant";
 import { useScolaire } from "@/app/_contexts/scolaire-context";
 import { HoraireSemaine, type InfoCours } from "@/components/horaire-semaine";
+import { useMesCours } from "@/app/_contexts/mes-cours-context";
 import { occupationsLocal, presencesCentreAide, type ProfHoraire } from "@/lib/maintenant";
+import { profsDuGroupe } from "@/lib/mes-cours";
 import { isoDepuisDate } from "@/lib/temps";
 
 // Horaire de la semaine d'un laboratoire, au choix.
@@ -56,11 +58,15 @@ export function HoraireLabos({ labos, profs, cours }: { labos: Laboratoire[]; pr
 export function HoraireLabo({ labo, profs, cours }: { labo: Laboratoire; profs: ProfHoraire[]; cours: InfoCours }) {
   const maintenant = useMaintenant(3_600_000);
   const scolaire = useScolaire();
+  const { groupes, cours: index, profs: infos } = useMesCours();
   if (!maintenant) return null;
   const iso = isoDepuisDate(maintenant);
   const session = scolaire.sessions.find((s) => iso <= s.fin);
   const presences = session ? presencesCentreAide(labo.local, session.id, profs) : [];
   const occupations = session ? occupationsLocal(labo.local, session.id, labo, profs) : [];
+  // L'horaire officiel ne nomme pas le prof : celui dont la fiche donne ce groupe
+  const nomsDesProfs = (o: (typeof occupations)[number]) =>
+    o.prof?.split(", ") ?? (o.cours ? profsDuGroupe(o.cours, o.groupe, session?.id, { groupes, cours: index }).flatMap((id) => (infos[id] ? [infos[id].nom] : [])) : undefined);
 
   return (
     <>
@@ -68,7 +74,7 @@ export function HoraireLabo({ labo, profs, cours }: { labo: Laboratoire; profs: 
         <p className="mb-3 rounded-md border border-cem-jaune bg-cem-jaune-pale text-cem-marine p-2 text-sm">Horaire incomplet : d&apos;autres cours peuvent avoir lieu dans ce local.</p>
       )}
       <HoraireSemaine
-        plages={[...presences, ...occupations.map((o) => ({ jour: o.jour, debut: o.debut, fin: o.fin, type: o.cours ? ("cours" as const) : ("autre" as const), cours: o.cours, groupe: o.groupe, titre: o.titre, noms: o.prof?.split(", ") }))]}
+        plages={[...presences, ...occupations.map((o) => ({ jour: o.jour, debut: o.debut, fin: o.fin, type: o.cours ? ("cours" as const) : ("autre" as const), cours: o.cours, groupe: o.groupe, titre: o.titre, noms: nomsDesProfs(o) }))]}
         fin="20:00"
         cours={cours}
         vide="Aucun cours connu dans ce local pour cette session."

@@ -21,6 +21,8 @@ export function textesPlage(p: PlageAffichee, cours: InfoCours) {
     // Dans le bloc, « Dispo » laisse la place au local dans les petites plages
     titreCourt: nomsEnTitre ? noms.map(nomCourt).join(", ") : !p.titre && p.type === "dispo" ? "Dispo" : titre,
     noms: nomsEnTitre ? [] : noms,
+    /** les noms servent de titre (présence au centre d'aide) */
+    nomsEnTitre,
     sigle: p.cours ? [p.cours, groupe].filter(Boolean).join(" ") : "",
     sigleCourt: p.cours ? [sigleEnTitre ? "" : court(p.cours), groupe].filter(Boolean).join(" ") : "",
     nomCours: info && simplifier(info.nom) !== simplifier(titre) ? info.nom : "",

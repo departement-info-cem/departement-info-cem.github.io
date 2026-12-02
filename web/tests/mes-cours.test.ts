@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { donneesMesCours } from "@/lib/donnees";
-import { aVenir, basculer, garderMonGroupe, court, ecrireParamCours, estPerime, lireParamCours, evenementsPourMoi, libelle, lienAvecMoi, nettoyer, rencontresDuGroupe, trierPourMoi, type InfoProfMesCours, type MonCours } from "@/lib/mes-cours";
+import { aVenir, basculer, garderMonGroupe, court, ecrireParamCours, estPerime, lireParamCours, evenementsPourMoi, libelle, lienAvecMoi, nettoyer, profsDuGroupe, rencontresDuGroupe, trierPourMoi, type InfoProfMesCours, type MonCours } from "@/lib/mes-cours";
 import { construireCalendrier } from "@/lib/calendrier";
 import { adresseAvecCours } from "@/components/partager-page";
 import { calendrierScolaire } from "@/lib/donnees";
@@ -58,6 +58,13 @@ describe("donneesMesCours (fiches figées)", () => {
     expect(d.profs["joris.deguet"].dispos.every((p) => p.type === "dispo" || p.type === "centre-aide")).toBe(true);
   });
   it("seulement les profs actifs", () => expect(Object.keys(donneesMesCours(dateDepuisIso("2027-06-01")).profs)).toEqual([]));
+  it("retrouve le prof d'un groupe de l'horaire officiel d'un local, même par l'ancien numéro", () => {
+    expect(profsDuGroupe("420-5N6-EM", "1020", "A2026", d)).toEqual(["joris.deguet"]);
+    expect(profsDuGroupe("420-5m6-em", "1020", undefined, d)).toEqual(["joris.deguet"]);
+    // Une fiche d'une autre session, ou un cours sans groupe : on ne devine pas
+    expect(profsDuGroupe("420-5M6-EM", "1020", "H2027", d)).toEqual([]);
+    expect(profsDuGroupe("420-5M6-EM", undefined, "A2026", d)).toEqual([]);
+  });
 });
 
 describe("mon calendrier", () => {

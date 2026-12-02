@@ -34,6 +34,16 @@ export const court = (no: string) => no.replace(/^420-/, "").replace(/-(EM|RE)$/
 /** « Applications mobiles avancées » : c'est le nom que les étudiants retiennent, plus que le sigle. Hors du catalogue (cours d'un autre département dans un labo) : le numéro. */
 export const nomDuCours = (no: string, index: DonneesMesCours["cours"]) => index[no.toUpperCase()]?.nom ?? no;
 
+/**
+ * Les profs d'un groupe (420-5N6-EM gr. 1010) d'après leurs fiches, pour l'horaire officiel d'un local qui ne nomme pas le prof.
+ * Un ancien numéro donne le nouveau ; une fiche d'une autre session ne compte pas.
+ */
+export function profsDuGroupe(no: string, groupe: string | undefined, session: string | undefined, donnees: Pick<DonneesMesCours, "groupes" | "cours">): string[] {
+  if (!groupe) return [];
+  const canonique = (donnees.cours[no.toUpperCase()]?.no ?? no).toUpperCase();
+  return [...new Set((donnees.groupes[canonique] ?? []).filter((g) => g.groupe === groupe && (!session || g.session === session)).map((g) => g.prof))];
+}
+
 /** « 5N6 gr. 1020 » */
 export const libelle = (m: Pick<MonCours, "cours" | "groupe">) => `${court(m.cours)}${m.groupe ? ` gr. ${m.groupe}` : ""}`;
 
