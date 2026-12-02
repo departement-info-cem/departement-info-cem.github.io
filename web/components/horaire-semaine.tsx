@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { MapPin, Printer } from "lucide-react";
+import { BookOpen, Clock, Info, MapPin, Printer, User, Users } from "lucide-react";
 import type { TypePlage } from "@/app/_types/prof";
 import { LIBELLES_TYPES_PLAGE } from "@/app/_types/prof";
 import { COULEURS_TYPES, couleurBordure, ordreDesCours, positionnerPlages, type PlageAffichee, type PlagePositionnee } from "@/lib/horaire";
@@ -161,37 +161,63 @@ export function HoraireSemaine({ plages, debut = "08:00", fin = "18:00", cours =
       </div>
 
       <Dialog open={detail !== null} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent>
-          {detail && (
-            <>
-              <DialogTitle>{textesPlage(detail, cours).titre}</DialogTitle>
-              <DialogDescription>
-                {LIBELLES_JOURS[detail.jourNormalise]}, {detail.debut}–{detail.fin}
-              </DialogDescription>
-              <div className="space-y-1">
-                <DetailPlage p={detail} cours={cours} sansTitre />
-              </div>
-              <LiensSitesCours numeros={[detail.cours]} cours={cours} />
-            </>
-          )}
-        </DialogContent>
+        <DialogContent>{detail && <FenetrePlage p={detail} cours={cours} coursOrdonnes={coursOrdonnes} />}</DialogContent>
       </Dialog>
     </div>
   );
 }
 
-// Tout ce qu'on sait d'une plage, sans abréger (infobulle et fenêtre de détails).
-function DetailPlage({ p, cours, sansTitre = false }: { p: PlageAffichee; cours: InfoCours; sansTitre?: boolean }) {
+// La fenêtre d'une plage : son titre, ce qu'elle est (dans la couleur de son bloc), puis une ligne par renseignement.
+function FenetrePlage({ p, cours, coursOrdonnes }: { p: PlagePositionnee; cours: InfoCours; coursOrdonnes: string[] }) {
+  const t = textesPlage(p, cours);
+  const type = LIBELLES_TYPES_PLAGE[p.type];
+  const couleurs = COULEURS_TYPES[p.type];
+  const lignes = [
+    { Icone: Clock, texte: `${LIBELLES_JOURS[p.jourNormalise]}, ${p.debut}–${p.fin}` },
+    p.local && { Icone: MapPin, texte: `Local ${p.local}` },
+    t.noms.length > 0 && { Icone: t.noms.length > 1 ? Users : User, texte: t.noms.join(", ") },
+    t.nomCours && { Icone: BookOpen, texte: t.nomCours },
+    p.precision && { Icone: Info, texte: p.precision },
+  ].filter((l) => !!l);
+  const numero = [p.cours, p.groupe && `groupe ${p.groupe}`].filter(Boolean).join(" · ");
+  return (
+    <>
+      <div className="space-y-2 pr-8">
+        <DialogTitle className="text-lg leading-snug font-semibold">{t.titre}</DialogTitle>
+        {(type !== t.titre || numero) && (
+          <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {type !== t.titre && (
+              <span className="rounded px-1.5 py-0.5 text-xs font-semibold" style={{ background: couleurs.fond, color: couleurs.texte, boxShadow: p.type === "cours" ? `inset 3px 0 0 ${couleurBordure(p, coursOrdonnes)}` : undefined }}>
+                {type}
+              </span>
+            )}
+            {numero}
+          </DialogDescription>
+        )}
+      </div>
+      <ul className="space-y-2">
+        {lignes.map(({ Icone, texte }) => (
+          <li key={texte} className="flex items-start gap-2.5">
+            <Icone className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            {texte}
+          </li>
+        ))}
+      </ul>
+      <LiensSitesCours numeros={[p.cours]} cours={cours} />
+    </>
+  );
+}
+
+// Tout ce qu'on sait d'une plage, en bref (infobulle d'un petit bloc).
+function DetailPlage({ p, cours }: { p: PlageAffichee; cours: InfoCours }) {
   const t = textesPlage(p, cours);
   const type = LIBELLES_TYPES_PLAGE[p.type];
   return (
     <>
-      {!sansTitre && <div className="font-semibold">{t.titre}</div>}
-      {!sansTitre && (
-        <div>
-          {p.debut}–{p.fin}
-        </div>
-      )}
+      <div className="font-semibold">{t.titre}</div>
+      <div>
+        {p.debut}–{p.fin}
+      </div>
       {type !== t.titre && <div>{type}</div>}
       {t.noms.length > 0 && <div>{t.noms.join(", ")}</div>}
       {p.precision && <div>{p.precision}</div>}
