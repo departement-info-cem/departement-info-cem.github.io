@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Button } from "@/components/ui/button";
 import { ContenuBloc, textesPlage } from "@/components/bloc-horaire";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { LiensSitesCours } from "@/components/liens-sites-cours";
 
 export type InfoCours = Record<string, { no: string; nom: string; url?: string }>;
 
@@ -170,6 +171,7 @@ export function HoraireSemaine({ plages, debut = "08:00", fin = "18:00", cours =
               <div className="space-y-1">
                 <DetailPlage p={detail} cours={cours} sansTitre />
               </div>
+              <LiensSitesCours numeros={[detail.cours]} cours={cours} />
             </>
           )}
         </DialogContent>
