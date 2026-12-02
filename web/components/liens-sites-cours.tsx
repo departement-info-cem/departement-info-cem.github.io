@@ -14,9 +14,10 @@ export function LiensSitesCours({ numeros, cours }: { numeros: (string | undefin
   if (sites.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
-      {/* Plusieurs cours : le nom, que les étudiants retiennent mieux que le sigle */}
+      {/* Plusieurs cours : le nom, que les étudiants retiennent mieux que le sigle. Un nom long passe à la ligne :
+          sur une seule ligne, le bouton élargirait la fenêtre (une grille) et tout son contenu en déborderait. */}
       {sites.map((s) => (
-        <a key={s.no} href={s.url} target="_blank" rel="noreferrer" title={court(s.no)} className={bouton({ variant: "outline", size: "sm" })}>
+        <a key={s.no} href={s.url} target="_blank" rel="noreferrer" title={court(s.no)} className={bouton({ variant: "outline", size: "sm" }, "h-auto min-h-7 shrink py-1 text-left whitespace-normal")}>
           Site du cours{sites.length > 1 && ` ${s.nom}`} <ExternalLink className="size-4" />
         </a>
       ))}
