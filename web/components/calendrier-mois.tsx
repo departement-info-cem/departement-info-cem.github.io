@@ -6,7 +6,6 @@ import type { EvenementProf, Plage } from "@/app/_types/prof";
 import { construireCalendrier, semainesDuMois, type EvenementJour, type JourCalendrier } from "@/lib/calendrier";
 import { dateDepuisIso, formaterDate, isoDepuisDate, LIBELLES_JOURS, MOIS } from "@/lib/temps";
 import { useMaintenant } from "@/app/_hooks/use-maintenant";
-import { useMesCours } from "@/app/_contexts/mes-cours-context";
 import { nomDuCours } from "@/lib/mes-cours";
 import { COULEURS_TYPES, couleurBordure, ordreDesCours } from "@/lib/horaire";
 import { Button } from "@/components/ui/button";
@@ -79,9 +78,8 @@ export function CalendrierMois({
   /** le filtre « Calendrier du cégep » est d'abord désactivé (Mon calendrier) */
   sansCalendrierScolaire?: boolean;
 }) {
-  const { cours: index } = useMesCours();
   const maintenant = useMaintenant(3_600_000);
-  // Numéro (et anciens numéros) -> nom et site du cours, pour la fenêtre d'un jour
+  // Numéro (et anciens numéros) -> nom et site du cours, pour la liste et la fenêtre d'un jour
   const { cours } = useMesCours();
   const isoActuel = maintenant ? isoDepuisDate(maintenant) : undefined;
   const session = scolaire.sessions.find((s) => s.id === sessionId) ?? scolaire.sessions.find((s) => isoActuel && isoActuel <= s.fin) ?? scolaire.sessions[0];
@@ -170,7 +168,7 @@ export function CalendrierMois({
                       {e.titre}
                       {e.heure && ` · ${e.heure}`}
                       {e.local && ` · ${e.local}`}
-                      {e.cours && ` (${nomDuCours(e.cours, index)})`}
+                      {e.cours && ` (${nomDuCours(e.cours, cours)})`}
                     </span>
                   ))}
               </div>
@@ -235,20 +233,25 @@ export function CalendrierMois({
             {jourChoisi?.horaireSuivi ? `On suit l'horaire du ${jourChoisi.horaireSuivi}.` : jourChoisi?.sansCours ? "Pas de cours réguliers." : "Horaire régulier."}
           </DialogDescription>
           <ul className="space-y-2">
-            {filtrer(jourChoisi ?? undefined).map((e, i) => (
-              <li key={i} className={`rounded-md p-2 ${encadre(e)} ${classeEvenement(e)}`} style={styleSeance(e, coursOrdonnes)}>
-                <div className={`font-semibold ${e.annulee ? "line-through" : ""}`}>
-                  {e.code && `${e.code} · `}
-                  {e.evaluation && `Évaluation ${e.evaluation} · `}
-                  {e.titre}
-                </div>
-                {e.annulee && <div className="text-sm font-bold uppercase">{e.annulee[0].toUpperCase() + e.annulee.slice(1)}</div>}
-                <div className="text-sm opacity-90">
-                  {[e.heure, e.cours && nomDuCours(e.cours, index), e.local && `local ${e.local}`].filter(Boolean).join(" · ")}
-                </div>
-                {e.description && <p className="text-sm">{e.description}</p>}
-              </li>
-            ))}
+            {filtrer(jourChoisi ?? undefined).map((e, i) => {
+              // Une séance sans titre à elle porte son numéro de cours : le nom du cours le remplace, sans être répété dessous
+              const nom = e.cours && nomDuCours(e.cours, cours);
+              const nomEnTitre = e.source === "seance" && e.titre === e.cours;
+              return (
+                <li key={i} className={`rounded-md p-2 ${encadre(e)} ${classeEvenement(e)}`} style={styleSeance(e, coursOrdonnes)}>
+                  <div className={`font-semibold ${e.annulee ? "line-through" : ""}`}>
+                    {e.code && `${e.code} · `}
+                    {e.evaluation && `Évaluation ${e.evaluation} · `}
+                    {nomEnTitre ? nom : e.titre}
+                  </div>
+                  {e.annulee && <div className="text-sm font-bold uppercase">{e.annulee[0].toUpperCase() + e.annulee.slice(1)}</div>}
+                  <div className="text-sm opacity-90">
+                    {[e.heure, !nomEnTitre && nom, e.local && `local ${e.local}`].filter(Boolean).join(" · ")}
+                  </div>
+                  {e.description && <p className="text-sm">{e.description}</p>}
+                </li>
+              );
+            })}
           </ul>
           <LiensSitesCours numeros={filtrer(jourChoisi ?? undefined).map((e) => e.cours)} cours={cours} />
         </DialogContent>
