@@ -4,6 +4,8 @@ import { CalendarClock, DoorOpen } from "lucide-react";
 import type { Laboratoire } from "@/app/_types/divers";
 import { useMaintenant } from "@/app/_hooks/use-maintenant";
 import { useScolaire } from "@/app/_contexts/scolaire-context";
+import { useMesCours } from "@/app/_contexts/mes-cours-context";
+import { nomDuCours, profsDeLOccupation } from "@/lib/mes-cours";
 import { etatLabo, prochainCours, type EtatLabo, type ProfHoraire } from "@/lib/maintenant";
 import { formaterDate, heureEnMinutes, isoDepuisDate, minutesEnHeure } from "@/lib/temps";
 
@@ -11,6 +13,14 @@ type Prochain = ReturnType<typeof prochainCours>;
 
 // Un laboratoire en ce moment : libre ou occupé, et son prochain cours.
 export function EtatLaboratoire({ local, e, prochain, iso, lien = false }: { local: string; e: EtatLabo; prochain?: Prochain; iso: string; lien?: boolean }) {
+  const donnees = useMesCours();
+  const index = donnees.cours;
+  // Le prof du cours : celui de la fiche, sinon celui du groupe d'après les fiches (l'horaire officiel ne le nomme pas)
+  const session = useScolaire().sessions.find((s) => iso <= s.fin)?.id;
+  const avec = (o?: Parameters<typeof profsDeLOccupation>[0]) => {
+    const noms = o ? profsDeLOccupation(o, session, donnees) : [];
+    return noms.length ? ` avec ${new Intl.ListFormat("fr", { type: "conjunction" }).format(noms)}` : "";
+  };
   return (
     <div className={`relative h-full rounded-md border p-2 ${e.etat === "libre" ? "border-primary bg-accent" : e.etat === "occupe" ? "border-cem-rouge bg-card" : "bg-muted"}`}>
       <span className="flex items-center gap-1 font-bold">
@@ -26,7 +36,7 @@ export function EtatLaboratoire({ local, e, prochain, iso, lien = false }: { loc
       </span>
       <span className="block text-xs">
         {e.etat === "libre" && `Libre jusqu'à ${e.jusqua}`}
-        {e.etat === "occupe" && `Occupé jusqu'à ${e.jusqua}${e.occupation?.cours ? ` · ${e.occupation.cours}` : e.occupation?.titre ? ` · ${e.occupation.titre}` : ""}`}
+        {e.etat === "occupe" && `Occupé jusqu'à ${e.jusqua}${e.occupation?.cours ? ` · ${nomDuCours(e.occupation.cours, index)}` : e.occupation?.titre ? ` · ${e.occupation.titre}` : ""}${avec(e.occupation)}`}
         {e.etat === "inconnu" && <span className="text-muted-foreground">{e.raison === "horaire incomplet" ? "Aucun cours connu (horaire incomplet)" : e.raison}</span>}
       </span>
       {prochain && (
@@ -34,8 +44,9 @@ export function EtatLaboratoire({ local, e, prochain, iso, lien = false }: { loc
           <CalendarClock className="mt-0.5 size-3 shrink-0" aria-hidden />
           <span>
             Prochain cours : {prochain.iso === iso ? "aujourd'hui" : formaterDate(prochain.iso).toLowerCase()} {minutesEnHeure(heureEnMinutes(prochain.occupation.debut)!)}–{minutesEnHeure(heureEnMinutes(prochain.occupation.fin)!)}
-            <strong className="text-foreground"> · {prochain.occupation.cours}</strong>
+            <strong className="text-foreground"> · {prochain.occupation.cours && nomDuCours(prochain.occupation.cours, index)}</strong>
             {prochain.occupation.groupe && ` gr. ${prochain.occupation.groupe}`}
+            {avec(prochain.occupation)}
           </span>
         </span>
       )}

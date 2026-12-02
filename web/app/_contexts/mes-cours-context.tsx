@@ -4,7 +4,7 @@ import { useStockageLocal } from "@/app/_hooks/use-stockage-local";
 import type { Plage } from "@/app/_types/prof";
 import { useScolaire } from "@/app/_contexts/scolaire-context";
 import { construireCalendrier } from "@/lib/calendrier";
-import { basculer, court, ecrireParamCours, estPerime, lireParamCours, PARAM_COURS, evenementsPourMoi, lienAvecMoi, memeChoix, nettoyer, type DonneesMesCours, type Lien, type MonCours } from "@/lib/mes-cours";
+import { basculer, court, ecrireParamCours, estPerime, lireParamCours, PARAM_COURS, evenementsPourMoi, lienAvecMoi, memeChoix, nettoyer, nomDuCours, type DonneesMesCours, type Lien, type MonCours } from "@/lib/mes-cours";
 
 // « Mes cours » de l'étudiant, partagés par toute la page : choisir un groupe met à jour la liste des profs,
 // la page Locaux et le bandeau sans recharger. Gardés dans le localStorage de ce navigateur seulement.
@@ -112,14 +112,20 @@ export function useMesCours(): Valeur {
 
 /** Mon horaire de cours (mes groupes) et mon calendrier : séances, dates de mes profs pour mes cours, calendrier du cégep. */
 export function useMonCalendrier() {
-  const { mesCours, groupes, profs } = useMesCours();
+  const { mesCours, groupes, profs, cours } = useMesCours();
   const scolaire = useScolaire();
   return useMemo(() => {
-    const seances: Plage[] = mesCours.flatMap((m) =>
-      (groupes[m.cours]?.find((g) => g.prof === m.prof && g.groupe === m.groupe)?.seances ?? []).map((s) => ({ ...s, type: "cours" as const, cours: m.cours, groupe: m.groupe, titre: `${court(m.cours)} · ${profs[m.prof!]?.nom ?? ""}` })),
-    );
-    const evenements = evenementsPourMoi(mesCours, profs);
+    // Les titres commencent par le cours : son sigle dans les petites cases du calendrier (seances, evenements),
+    // son nom dans « À venir » (jours), qui a la place : c'est le nom que les étudiants retiennent.
+    const titres = (nomCours: (no: string) => string) => ({
+      seances: mesCours.flatMap((m): Plage[] =>
+        (groupes[m.cours]?.find((g) => g.prof === m.prof && g.groupe === m.groupe)?.seances ?? []).map((s) => ({ ...s, type: "cours", cours: m.cours, groupe: m.groupe, titre: `${nomCours(m.cours)} · ${profs[m.prof!]?.nom ?? ""}` })),
+      ),
+      evenements: evenementsPourMoi(mesCours, profs, nomCours),
+    });
+    const { seances, evenements } = titres(court);
+    const avecNoms = titres((no) => nomDuCours(no, cours));
     const session = mesCours.find((m) => m.session)?.session;
-    return { seances, evenements, session, jours: construireCalendrier(scolaire, { plages: seances, evenements, sessionId: session }) };
-  }, [mesCours, groupes, profs, scolaire]);
+    return { seances, evenements, session, jours: construireCalendrier(scolaire, { plages: avecNoms.seances, evenements: avecNoms.evenements, sessionId: session }) };
+  }, [mesCours, groupes, profs, cours, scolaire]);
 }

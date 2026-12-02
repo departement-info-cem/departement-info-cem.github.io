@@ -13,13 +13,13 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { CarteInstallation } from "@/components/installer-appli";
 import { bouton } from "@/lib/bouton";
 import { chemin } from "@/lib/chemins";
-import { court, libelle, type MonCours } from "@/lib/mes-cours";
+import { court, libelle, nomDuCours, type MonCours } from "@/lib/mes-cours";
 import type { LogicielAffiche } from "@/lib/donnees";
 
 // Page « Mes cours » : le résumé de mes cours, mon horaire avec les dispos de mes profs, les logiciels de mes cours.
 // Les choix se modifient rarement (une fois par session) : dans une fenêtre, pour laisser la page à ce qui sert chaque semaine.
 export function GestionMesCours({ logiciels }: { logiciels: LogicielAffiche[] }) {
-  const { tous, mesCours, perime } = useMesCours();
+  const { tous, mesCours, perime, cours: index } = useMesCours();
   // La fenêtre « Modifier mes cours » : fermée (null), ou ouverte, au besoin sur le choix du groupe d'un cours
   const [fenetre, setFenetre] = useState<{ cours?: string } | null>(null);
   const perimes = tous.filter(perime);
@@ -110,7 +110,7 @@ export function GestionMesCours({ logiciels }: { logiciels: LogicielAffiche[] })
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold">{l.nom}</div>
-                  <div className="text-xs text-muted-foreground">Pour {l.coursLies.filter((no) => mesNumeros.has(no)).map(court).join(", ")}</div>
+                  <div className="text-xs text-muted-foreground">Pour {l.coursLies.filter((no) => mesNumeros.has(no)).map((no) => nomDuCours(no, index)).join(", ")}</div>
                 </div>
                 <a href={l.lien} target="_blank" rel="noreferrer" className={bouton({ variant: "outline", size: "sm" })} aria-label={l.bouton}>
                   <ExternalLink className="size-4" />

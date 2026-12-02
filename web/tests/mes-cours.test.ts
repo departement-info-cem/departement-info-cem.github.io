@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { donneesMesCours } from "@/lib/donnees";
-import { aVenir, basculer, garderMonGroupe, court, ecrireParamCours, estPerime, lireParamCours, evenementsPourMoi, libelle, lienAvecMoi, nettoyer, rencontresDuGroupe, trierPourMoi, type InfoProfMesCours, type MonCours } from "@/lib/mes-cours";
+import { aVenir, basculer, garderMonGroupe, court, ecrireParamCours, estPerime, lireParamCours, evenementsPourMoi, libelle, lienAvecMoi, nettoyer, profsDeLOccupation, profsDuGroupe, rencontresDuGroupe, trierPourMoi, type InfoProfMesCours, type MonCours } from "@/lib/mes-cours";
 import { construireCalendrier } from "@/lib/calendrier";
 import { adresseAvecCours } from "@/components/partager-page";
 import { calendrierScolaire } from "@/lib/donnees";
@@ -58,6 +58,19 @@ describe("donneesMesCours (fiches figées)", () => {
     expect(d.profs["joris.deguet"].dispos.every((p) => p.type === "dispo" || p.type === "centre-aide")).toBe(true);
   });
   it("seulement les profs actifs", () => expect(Object.keys(donneesMesCours(dateDepuisIso("2027-06-01")).profs)).toEqual([]));
+  it("retrouve le prof d'un groupe de l'horaire officiel d'un local, même par l'ancien numéro", () => {
+    expect(profsDuGroupe("420-5N6-EM", "1020", "A2026", d)).toEqual(["joris.deguet"]);
+    expect(profsDuGroupe("420-5m6-em", "1020", undefined, d)).toEqual(["joris.deguet"]);
+    // Une fiche d'une autre session, ou un cours sans groupe : on ne devine pas
+    expect(profsDuGroupe("420-5M6-EM", "1020", "H2027", d)).toEqual([]);
+    expect(profsDuGroupe("420-5M6-EM", undefined, "A2026", d)).toEqual([]);
+  });
+  it("nomme les profs d'une occupation de local : ceux de la fiche, sinon ceux du groupe", () => {
+    expect(profsDeLOccupation({ cours: "420-5M6-EM", groupe: "1020", prof: "A B, C D" }, "A2026", d)).toEqual(["A B", "C D"]);
+    expect(profsDeLOccupation({ cours: "420-5N6-EM", groupe: "1020" }, "A2026", d)).toEqual([d.profs["joris.deguet"].nom]);
+    // Une réservation sans cours : personne
+    expect(profsDeLOccupation({}, "A2026", d)).toEqual([]);
+  });
 });
 
 describe("mon calendrier", () => {
@@ -81,6 +94,11 @@ describe("mon calendrier", () => {
   it("garde les dates de mon cours et de mon groupe, et les absences de mon prof", () => {
     expect(evts.map((e) => e.titre)).toEqual(["5N6 · Examen final", "5N6 · Cours annulé (Joris Deguet)"]);
     expect(evts[1]).toMatchObject({ type: "absence", cours: "420-5N6-EM", groupe: "1020" });
+  });
+  it("le nom du cours au lieu du sigle, et un titre pour un déplacement qui n'en a pas", () => {
+    const avecDeplacement = { ...prof, calendrier: [...prof.calendrier, { date: "2026-12-10", remplace: "2026-12-09", type: "deplacement" as const, cours: "420-5N6-EM" }] };
+    const titres = evenementsPourMoi(mes, { "joris.deguet": avecDeplacement }, () => "Applications mobiles").map((e) => e.titre);
+    expect(titres).toEqual(["Applications mobiles · Examen final", "Applications mobiles · Cours annulé (Joris Deguet)", "Applications mobiles · Cours déplacé"]);
   });
   it("à venir : l'évaluation, puis mon cours annulé par l'absence", () => {
     const plages = [{ jour: "lundi", debut: "15:00", fin: "18:00", type: "cours" as const, cours: "420-5N6-EM", groupe: "1020" }];
