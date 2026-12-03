@@ -84,7 +84,7 @@ function CarteCours({ c, attenue, commun, onClick }: { c: CoursAffiche; attenue:
     <div className="relative">
     <button
       onClick={onClick}
-      className={`group w-full rounded-md border p-2.5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+      className={`group w-full cursor-pointer rounded-md border p-2.5 text-left shadow-sm transition-opacity ${
         ecole ? "border-cem-vert bg-cem-vert-pale text-cem-marine" : c.departement ? "border-l-4 border-l-primary bg-card" : "border-l-4 border-l-cem-jaune bg-card"
       } ${attenue ? "opacity-25" : ""}`}
     >
