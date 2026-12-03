@@ -5,12 +5,13 @@ import { chemin } from "@/lib/chemins";
 // suivi d'un curseur de terminal cyan. Les fichiers sont dans public/images/ : logo.svg (statique) et
 // logo-anime.svg (les colonnes apparaissent une à une, puis le curseur clignote).
 // Les deux SVG ont 2 cellules de marge tout autour : les marges négatives les retirent pour aligner le M.
+// logo-anime.svg est rendu sans lissage (crispEdges) : sinon, de fines lignes apparaissent entre ses colonnes.
 const STATIQUE = "/images/logo.svg";
 const ANIME = "/images/logo-anime.svg";
 
 /**
  * taille : hauteur du M en pixels (une cellule = taille / 24 px). 30 px, la hauteur visible de l'ancien logo,
- * adoucit un peu les bords des pixels ; seuls 24 et 48 px (et 36 px sur les écrans haute densité) sont parfaitement nets.
+ * adoucit un peu les bords des pixels du logo statique ; seuls 24 et 48 px (et 36 px sur les écrans haute densité) sont parfaitement nets.
  * classeTexte : pour cacher le nom à côté du symbole, ex. dans l'en-tête sur un écran étroit.
  */
 export function Logo({ taille = 30, anime = false, classeTexte = "" }: { taille?: number; anime?: boolean; classeTexte?: string }) {
