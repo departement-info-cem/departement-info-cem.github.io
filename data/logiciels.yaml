@@ -46,9 +46,9 @@
   tags: [os, reseau]
 - nom: MobaXterm
   logo: mobaxterm.png
-  identifiant: aucun
+  identifiant: matricule@cegepmontpetit.ca
   description: Un terminal pour Windows qui permet de se connecter à des serveurs distants (SSH, RDP, VNC...).
-  lien: https://mobaxterm.mobatek.net/
+  lien: https://cegepedouardmontpetit.sharepoint.com/:f:/r/sites/EDU-Centredaideeninformatique/Supports%20de%20cours/Logiciels/MobaXterm?d=wec7d3e9c92cd483190efa6d51a9014da&csf=1&web=1&e=qsXi7J
   bouton: Télécharger MobaXterm
   tags: [serveurs, reseau]
 - nom: VPN FortiClient
