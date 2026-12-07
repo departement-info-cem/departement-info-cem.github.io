@@ -45,7 +45,7 @@ horaire:
 # type : remise, examen, cours, absence, deplacement, activite ou autre
 calendrier:
    - { date: 2026-12-09, titre: Remise du TP3, cours: 420-3M5-EM, type: remise }
-   - { date: 2026-12-08, titre: Correcetion du Projet Final, cours: 420-1X6-EM, type: remise }
+   - { date: 2026-12-08, titre: Correction du Projet Final, cours: 420-1X6-EM, type: remise }
    - { date: 2026-12-11, titre: Examen Windows, cours: 420-1X6-EM, type: examen }
    - { date: 2026-12-14, titre: Examen théorique 3, cours: 420-3M5-EM, type: examen }
    - { date: 2026-12-14, titre: Examen PowerPoint, cours: 420-1B3-EM, type: examen }
