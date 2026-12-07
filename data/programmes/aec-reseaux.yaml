@@ -6,33 +6,44 @@ court: AEC Réseaux
 type: aec
 code: LEA.A6
 duree: "18 mois (1455 heures), soirs de semaine 18 h – 23 h"
+famille: aec
 ordre: 5
 resume: "Une formation intensive pour adultes : Linux, Windows, réseautique, scripts, virtualisation, infonuagique et sécurité, avec un stage en entreprise. 975 heures de pratique + 480 heures de théorie."
 lien: https://www.cegepmontpetit.ca/formation-adultes/attestations-etudes-collegiales/gestionnaire-reseaux-securite-virtualisation
 source: https://www.cegepmontpetit.ca/formation-adultes/attestations-etudes-collegiales/gestionnaire-reseaux-securite-virtualisation
 remarque: "Prochaine cohorte : du 1er février 2027 au 14 juillet 2028 (date limite d'admission : 4 janvier 2027), selon le site du cégep."
 sessions:
-  - titre: "Cours de l'attestation (ordre de la grille)"
+  - titre: Étape 1
     cours:
-      - { nom: "Installation de matériel et systèmes d'exploitation", heures: 45 }
-      - { nom: "Système d'exploitation Linux", heures: 60 }
-      - { nom: "Système d'exploitation Windows", heures: 75 }
-      - { nom: "Introduction à la réseautique", heures: 60 }
-      - { nom: "Administration système Linux", heures: 75 }
-      - { nom: "Déploiement des services de réseaux Linux", heures: 60 }
-      - { nom: "Déploiement des services des réseaux Windows", heures: 60 }
-      - { nom: "Notion de communication et de routage", heures: 45 }
-      - { nom: "Déploiement des services Web et de messagerie électronique sous Linux", heures: 75 }
-      - { nom: "Déploiement des services Web et de messagerie électronique sous Windows", heures: 75 }
-      - { nom: "Scriptage sous Linux avec Python", heures: 45 }
-      - { nom: "Virtualisation des systèmes", heures: 45 }
-      - { nom: "Exploitation d'un système de gestion de bases de données", heures: 60 }
-      - { nom: "Scriptage sous Windows avec Powershell", heures: 45 }
-      - { nom: "Sécurité des réseaux informatiques I", heures: 45 }
-      - { nom: "Stratégies de recherche d'emploi", heures: 45 }
-      - { nom: "Technologie infonuagique et stockage", heures: 45 }
-      - { nom: "Automatisation de systèmes", heures: 60 }
-      - { nom: "Projet de fin d'études", heures: 75 }
-      - { nom: "Sécurité des réseaux informatiques II", heures: 60 }
-      - { nom: "Téléphonie et télécommunication", heures: 45 }
-      - { nom: "Stage en entreprise", heures: 255 }
+      - 420-AB4-RO
+      - 420-AC5-RO
+      - 420-AC4-RO
+      - 420-AC3-RO
+  - titre: Étape 2
+    cours:
+      - 420-B55-RO
+      - 420-AF4-RO
+      - 420-AG4-RO
+      - 420-B83-RO
+  - titre: Étape 3
+    cours:
+      - 420-AJ5-RO
+      - 420-AK5-RO
+      - 420-C73-RO
+      - 420-AD3-RO
+  - titre: Étape 4
+    cours:
+      - 420-B63-RO
+      - 420-AP4-RO
+      - 420-AH3-RO
+      - 420-AQ3-RO
+      - 360-083-RO
+  - titre: Étape 5
+    cours:
+      - 420-AQ4-RO
+      - 420-B74-RO
+      - 420-B93-RO
+      - 420-D05-RO
+  - titre: Étape 6
+    cours:
+      - 420-S8G-RO

@@ -455,3 +455,143 @@
     - prog
     - web
   url: https://info.cegepmontpetit.ca/z03/
+- no: 420-AB4-RO
+  nom: Système d'exploitation Linux
+  ponderation: 2-2-3
+  heures: 60
+  tags:
+    - os
+- no: 420-AC5-RO
+  nom: Système d'exploitation Windows
+  ponderation: 2-3-3
+  heures: 75
+  tags:
+    - os
+- no: 420-AC4-RO
+  nom: Introduction à la réseautique
+  ponderation: 2-2-3
+  heures: 60
+  tags:
+    - reseau
+- no: 420-AC3-RO
+  nom: Installation de matériel et systèmes d'exploitation
+  ponderation: 1-2-2
+  heures: 45
+  tags:
+    - os
+- no: 420-B55-RO
+  nom: Administration système Linux
+  ponderation: 2-3-3
+  heures: 75
+  tags:
+    - serveurs
+- no: 420-AF4-RO
+  nom: Déploiement des services de réseaux Linux
+  ponderation: 2-2-3
+  heures: 60
+  tags:
+    - serveurs
+- no: 420-AG4-RO
+  nom: Déploiement des services de réseaux Windows
+  ponderation: 2-2-3
+  heures: 60
+  tags:
+    - serveurs
+- no: 420-B83-RO
+  nom: Notions de commutation et de routage
+  ponderation: 1-2-3
+  heures: 45
+  tags:
+    - reseau
+- no: 420-AJ5-RO
+  nom: Déploiement des services Web et de messagerie électronique sous Linux
+  ponderation: 2-3-3
+  heures: 75
+  tags:
+    - serveurs
+- no: 420-AK5-RO
+  nom: Déploiement des services Web et de messagerie électronique sous Windows
+  ponderation: 2-3-3
+  heures: 75
+  tags:
+    - serveurs
+- no: 420-C73-RO
+  nom: Scriptage sous Linux avec Python
+  ponderation: 1-2-3
+  heures: 45
+  tags:
+    - prog
+    - python
+- no: 420-AD3-RO
+  nom: Virtualisation de systèmes
+  ponderation: 1-2-3
+  heures: 45
+  tags:
+    - virtualisation
+    - serveurs
+- no: 420-B63-RO
+  nom: Scriptage sous Windows avec Powershell
+  ponderation: 1-2-3
+  heures: 45
+  url: https://info.cegepmontpetit.ca/b63-scriptage-windows-powershell/
+  tags:
+    - prog
+    - automatisation
+- no: 420-AP4-RO
+  nom: Exploitation d'un système de gestion de bases de données
+  ponderation: 2-2-2
+  heures: 60
+  tags:
+    - serveurs
+    - bd
+- no: 420-AH3-RO
+  nom: Technologie infonuagique et stockage
+  ponderation: 1-2-2
+  heures: 45
+  tags:
+    - serveurs
+- no: 420-AQ3-RO
+  nom: Sécurité des réseaux informatiques I
+  ponderation: 1-2-2
+  heures: 45
+  tags:
+    - securite
+- no: 360-083-RO
+  nom: Stratégies de recherche d'emploi
+  ponderation: 1-2-2
+  heures: 45
+  tags:
+    - pro
+- no: 420-AQ4-RO
+  nom: Sécurité des réseaux informatiques II
+  ponderation: 2-2-3
+  heures: 60
+  tags:
+    - securite
+- no: 420-B74-RO
+  nom: Automatisation de systèmes
+  ponderation: 2-2-2
+  heures: 60
+  url: https://info.cegepmontpetit.ca/b74-automatisation/
+  tags:
+    - serveurs
+    - automatisation
+- no: 420-B93-RO
+  nom: Téléphonie et télécommunication
+  ponderation: 1-2-2
+  heures: 45
+  tags:
+    - serveurs
+    - reseau
+- no: 420-D05-RO
+  nom: Projet de fin d'études
+  ponderation: 2-3-3
+  heures: 75
+  tags:
+    - pro
+- no: 420-S8G-RO
+  nom: Stage en entreprise
+  ponderation: 0-17-2
+  heures: 255
+  tags:
+    - pro
