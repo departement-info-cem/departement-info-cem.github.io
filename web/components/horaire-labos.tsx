@@ -7,7 +7,7 @@ import { useMaintenant } from "@/app/_hooks/use-maintenant";
 import { useScolaire } from "@/app/_contexts/scolaire-context";
 import { HoraireSemaine, type InfoCours } from "@/components/horaire-semaine";
 import { useMesCours } from "@/app/_contexts/mes-cours-context";
-import { occupationsDatees, occupationsLocal, presencesCentreAide, type ProfHoraire } from "@/lib/maintenant";
+import { joursExamensCommuns, occupationsDatees, occupationsLocal, presencesCentreAide, type ProfHoraire } from "@/lib/maintenant";
 import { nomDuCours, profsDeLOccupation } from "@/lib/mes-cours";
 import { formaterDate, heureEnMinutes, isoDepuisDate, minutesEnHeure } from "@/lib/temps";
 
@@ -54,6 +54,18 @@ export function HoraireLabos({ labos, profs, cours }: { labos: Laboratoire[]; pr
   );
 }
 
+const enumerer = (mots: string[]) => (mots.length > 1 ? `${mots.slice(0, -1).join(", ")} et ${mots.at(-1)}` : (mots[0] ?? ""));
+
+/** ["2026-12-15", "2026-12-16", "2026-12-18"] -> « 15, 16 et 18 décembre » */
+function joursEnClair(isos: string[]): string {
+  const parMois = new Map<string, string[]>();
+  for (const iso of isos) {
+    const [, jour, mois] = formaterDate(iso).split(" ");
+    parMois.set(mois, [...(parMois.get(mois) ?? []), jour]);
+  }
+  return enumerer([...parMois].map(([mois, jours]) => `${enumerer(jours)} ${mois}`));
+}
+
 // Horaire de la semaine d'un seul laboratoire.
 export function HoraireLabo({ labo, profs, cours }: { labo: Laboratoire; profs: ProfHoraire[]; cours: InfoCours }) {
   const maintenant = useMaintenant(3_600_000);
@@ -66,6 +78,7 @@ export function HoraireLabo({ labo, profs, cours }: { labo: Laboratoire; profs: 
   const occupations = session ? occupationsLocal(labo.local, session.id, labo, profs) : [];
   // Examens communs, reprises... : les dates des profs dans ce local, à venir
   const datees = occupationsDatees(labo.local, profs).filter((o) => (o.au ?? o.date) >= iso);
+  const examensCommuns = joursExamensCommuns(scolaire, iso);
   const h = (heure: string) => minutesEnHeure(heureEnMinutes(heure)!);
 
   return (
@@ -89,6 +102,15 @@ export function HoraireLabo({ labo, profs, cours }: { labo: Laboratoire; profs: 
             ))}
           </ul>
         </div>
+      )}
+      {examensCommuns.length > 0 && (
+        <p className="mb-3 rounded-md border bg-card p-2 text-sm">
+          Les jours d&apos;examens communs ({joursEnClair(examensCommuns)}), les cours de jour de cet horaire n&apos;ont pas lieu : voir{" "}
+          <Link href="/locaux/#examens-communs" className="text-primary underline">
+            les labos ces jours-là
+          </Link>
+          .
+        </p>
       )}
       {!(labo.complet && labo.session === session?.id) && (
         <p className="mb-3 rounded-md border border-cem-jaune bg-cem-jaune-pale text-cem-marine p-2 text-sm">Horaire incomplet : d&apos;autres cours peuvent avoir lieu dans ce local.</p>

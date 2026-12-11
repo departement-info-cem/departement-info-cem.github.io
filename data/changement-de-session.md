@@ -81,7 +81,8 @@ Garde seulement les lignes dont le local est dans `data/laboratoires.yaml` (`D06
 - Le prof a déjà inscrit cet examen (sans heure ni local) : complète sa ligne (un groupe par ligne).
 - Un titulaire sans fiche : signale-le à l'utilisateur.
 
-Le site fait le reste : le local paraît occupé pendant l'examen (page Locaux), la page du local liste ses examens à venir,
+Le site fait le reste : le local paraît occupé pendant l'examen (page Locaux), la page Locaux montre tous les labos les jours d'examens communs
+(dans les 14 jours qui précèdent), la page du local liste ses examens à venir,
 et l'examen paraît dans le calendrier du prof, dans « Mes cours » de ses étudiants et dans l'agenda de leur groupe. Ces dates partiront au changement de session (étape 2, `calendrier:`).
 
 **Fini quand :** chaque ligne du PDF dans un de nos locaux se trouve dans la fiche de son prof, `npm run valider` et `npm test` passent, et la page d'un local à examen (`/locaux/D-0602/`) les liste.
