@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Prof } from "@/app/_types/prof";
-import { agendasDesGroupes, cheminAgendaProf, echapper, evenementsDuProf, fichierAgenda, replier, seancesDuGroupe, texteAgenda } from "@/lib/agenda";
+import { agendasDesGroupes, cheminAgendaProf, echapper, evenementsDuProf, examensDuGroupe, fichierAgenda, replier, seancesDuGroupe, texteAgenda } from "@/lib/agenda";
 import { chemin } from "@/lib/chemins";
 import { calendrierScolaire } from "@/lib/donnees";
 import type { DonneesMesCours, GroupeCours } from "@/lib/mes-cours";
@@ -63,6 +63,46 @@ describe("seancesDuGroupe", () => {
     expect(new Set(seances.map((s) => s.uid)).size).toBe(seances.length);
     expect(seancesDuGroupe(groupe, donnees, calendrierScolaire()).map((s) => s.uid)).toEqual(seances.map((s) => s.uid));
     expect(le("2026-08-31")[0].uid).toBe("2026-08-31-1500-A2026-5N6-1020@info.cegepmontpetit.ca");
+  });
+});
+
+describe("examensDuGroupe", () => {
+  const avecExamens: DonneesMesCours = {
+    ...donnees,
+    profs: {
+      "joris.deguet": {
+        ...donnees.profs["joris.deguet"],
+        calendrier: [
+          { date: "2026-12-18", titre: "Examen final", type: "examen", cours: "420-5N6-EM", groupe: "1020", debut: "8:00", fin: "11:00", local: "D-0602", evaluation: "sommative" },
+          { date: "2026-12-18", titre: "Examen final", type: "examen", cours: "420-5N6-EM", groupe: "1010", debut: "11:30", fin: "14:30", local: "D-0602" },
+          { date: "2026-11-20", titre: "Quiz 2", type: "examen", cours: "420-5N6-EM" },
+          { date: "2026-11-20", titre: "Remise du TP2", type: "remise", cours: "420-5N6-EM" },
+        ],
+      },
+    },
+  };
+  const examens = examensDuGroupe(groupe, avecExamens);
+  it("les examens de son groupe et ceux de tous les groupes, pas ceux d'un autre groupe ni les remises", () => {
+    expect(examens.map((e) => [e.date, e.debut])).toEqual([["2026-12-18", "08:00"], ["2026-11-20", undefined]]);
+  });
+  it("avec une heure : à cette heure, avec le local et un rappel", () => {
+    expect(examens[0]).toMatchObject({ titre: "Examen final : 5N6 gr. 1020 · Applications mobiles", fin: "11:00", lieu: "D-0602", rappel: 15 });
+    expect(examens[0].libre).toBeUndefined();
+    expect(examens[0].uid).toBe("2026-12-18-0800-A2026-5N6-1020-examen-examen-final@info.cegepmontpetit.ca");
+    expect(examens[0].description).toBe(`Évaluation sommative.\nProf : Joris Deguet\nLocal : D-0602\nPage du prof : https://info.cegepmontpetit.ca${chemin("/joris.deguet/")}\nSite du cours : https://exemple.org/5n6`);
+  });
+  it("sans heure : toute la journée, sans rendre occupé ni rappel", () => {
+    expect(examens[1]).toMatchObject({ titre: "Quiz 2 : 5N6 gr. 1020 · Applications mobiles", libre: true });
+    expect([examens[1].debut, examens[1].rappel]).toEqual([undefined, undefined]);
+  });
+  it("paraissent dans l'agenda du groupe, à leur date, avec des UID uniques", () => {
+    const evenements = agendasDesGroupes(avecExamens, calendrierScolaire()).get("A2026-5N6-1020.ics")!.evenements;
+    expect(evenements.filter((e) => e.date === "2026-12-18").map((e) => e.titre)).toEqual(["Examen final : 5N6 gr. 1020 · Applications mobiles"]);
+    expect(evenements.map((e) => e.date)).toEqual(evenements.map((e) => e.date).sort());
+    expect(new Set(evenements.map((e) => e.uid)).size).toBe(evenements.length);
+    const texte = texteAgenda("5N6 gr. 1020", evenements, new Date("2026-11-27T15:04:05Z")).replace(/\r\n /g, "");
+    expect(texte).toContain("DTSTART;TZID=America/Toronto:20261218T080000\r\nDTEND;TZID=America/Toronto:20261218T110000\r\nSUMMARY:Examen final : 5N6 gr. 1020 · Applications mobiles\r\n");
+    expect(texte).toContain("DTSTART;VALUE=DATE:20261120\r\nDTEND;VALUE=DATE:20261121\r\nSUMMARY:Quiz 2 : 5N6 gr. 1020 · Applications mobiles\r\n");
   });
 });
 

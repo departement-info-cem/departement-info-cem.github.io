@@ -124,6 +124,20 @@ describe("en ce moment", () => {
     expect(etatLabo(labo, profs, scolaire, new Date(2026, 10, 23, 12, 0))).toMatchObject({ etat: "libre", jusqua: "18:00" });
     expect(etatLabo({ ...labo, complet: false }, profs, scolaire, new Date(2026, 10, 23, 12, 0)).etat).toBe("inconnu");
   });
+  it("une date d'un prof avec local et heures occupe le local, même un jour sans cours réguliers", () => {
+    const examen = { date: "2026-12-18", titre: "Examen final", type: "examen" as const, cours: "420-1P6-EM", debut: "08:00", fin: "11:00", local: "D-704" };
+    const profs = [
+      { id: "a.b", nom: "A B", ...prof, calendrier: [{ ...examen, groupe: "1010" }] },
+      { id: "c.d", nom: "C D", ...prof, calendrier: [{ ...examen, groupe: "1020" }, { date: "2026-12-18", type: "absence" as const, local: "D-0704", debut: "12:00", fin: "13:00" }] },
+    ];
+    const labo = { local: "D-0704", session: "A2026", complet: true, ouverture: "08:00", fermeture: "18:00", occupations: [] };
+    // Le 18 décembre : évaluations terminales communes. Les deux groupes du même examen sont réunis.
+    expect(etatLabo(labo, profs, scolaire, new Date(2026, 11, 18, 7, 55))).toMatchObject({ etat: "occupe", jusqua: "11:00", occupation: { titre: "Examen final", groupe: "1010, 1020", prof: "A B, C D" } });
+    expect(etatLabo(labo, profs, scolaire, new Date(2026, 11, 18, 12, 30))).toMatchObject({ etat: "inconnu", raison: "Évaluations terminales communes" });
+    expect(prochainCours(labo, profs, scolaire, new Date(2026, 11, 17, 18))).toMatchObject({ iso: "2026-12-18", occupation: { debut: "08:00", cours: "420-1P6-EM" } });
+    // Après l'examen, le local n'est pas dit libre : le bandeau ne promet pas qu'il « se libère »
+    expect(resumeMaintenant(profs, [labo], scolaire, new Date(2026, 11, 18, 9)).prochainLibre).toBeUndefined();
+  });
 });
 
 describe("horaire officiel des locaux (A2026)", () => {
@@ -230,5 +244,16 @@ describe("horaires de profs préremplis avec l'horaire des locaux", () => {
       expect(reduits.libres).toEqual(tous.libres);
       expect(reduits.dispos).toEqual(tous.dispos);
     }
+  });
+  it("garde aussi un prof pour ses examens dans un labo, mais seulement eux", () => {
+    // Ses cours sont tous dans l'horaire officiel : sans ses examens, il ne changerait rien au bandeau
+    const leduc = profsHoraire().find((p) => p.id === "kevin.leduc")!;
+    const examen = { date: "2026-12-18", titre: "Examen final", type: "examen" as const, cours: "420-SN1-RE", groupe: "1120", debut: "08:00", fin: "11:00", local: "D-0003" };
+    const avecExamen = { ...leduc, calendrier: [examen, { date: "2026-12-07", titre: "Remise du TP3", type: "remise" as const, cours: "420-SN1-RE" }] };
+    const tous = [...profsHoraire().filter((p) => p.id !== leduc.id), avecExamen];
+    const utiles = profsUtiles(tous, laboratoires());
+    expect(utiles.find((p) => p.id === leduc.id)).toMatchObject({ plages: [], calendrier: [examen] });
+    for (const date of [new Date(2026, 10, 23, 16), new Date(2026, 11, 18, 9), new Date(2026, 11, 18, 12)])
+      expect(resumeMaintenant(utiles, laboratoires(), scolaire, date).etats).toEqual(resumeMaintenant(tous, laboratoires(), scolaire, date).etats);
   });
 });

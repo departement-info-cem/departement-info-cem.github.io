@@ -43,6 +43,8 @@ horaire:
 # deplacement : le cours du jour « remplace » est repris à « date » (souvent une journée JR)
 # evaluation : sommative ou formative (avec cours:, et groupe: au besoin) : la date paraît dans le calendrier
 #   et les rappels des étudiants de ce cours (page Mes cours) ; une absence ou un déplacement y paraît aussi
+# examen : paraît aussi dans l'agenda du groupe auquel tes étudiants s'abonnent, à son heure si tu donnes debut et fin
+# local, debut et fin (ex. un examen dans un labo) : le local paraît occupé à ces heures-là (page Locaux)
 calendrier:
   - { date: 2027-02-15, titre: Remise du TP1, cours: 420-1P6-EM, type: remise }
   - { date: 2027-03-22, titre: Examen intra, cours: 420-1P6-EM, type: examen, evaluation: sommative }

@@ -41,6 +41,9 @@ horaire:
 # ---------- Calendrier : tes dates à toi (remises, examens, absences...) ----------
 # Les congés et journées pédagogiques du cégep sont ajoutés automatiquement.
 # type : remise, examen, cours, absence, deplacement, activite ou autre
-calendrier: []
+calendrier:
+  # Examens finaux : horaire des examens communs (PDF du 2026-12-10)
+  - { date: 2026-12-18, titre: Examen final, cours: 420-1P6-EM, groupe: 1050, debut: "08:00", fin: "11:00", local: D-0602, type: examen, evaluation: sommative }
+  - { date: 2026-12-18, titre: Examen final, cours: 420-1P6-EM, groupe: 1060, debut: "11:30", fin: "14:30", local: D-0602, type: examen, evaluation: sommative }
 #  - { date: 2026-12-07, titre: Remise du TP3, cours: 420-1P6-EM, type: remise }
 #  - { date: 2026-12-01, au: 2026-12-02, type: absence }

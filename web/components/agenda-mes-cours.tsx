@@ -20,7 +20,7 @@ export function AgendaMesCours() {
   return (
     <>
       <p className="mb-3 text-sm text-muted-foreground">
-        Un abonnement par cours : chaque séance de la session paraît dans l&apos;agenda de ton téléphone, avec le local et un rappel {RAPPEL_MINUTES} minutes avant. Les congés et les cours annulés ou déplacés suivent tout seuls, en quelques heures.
+        Un abonnement par cours : chaque séance de la session et chaque examen paraissent dans l&apos;agenda de ton téléphone, avec le local et un rappel {RAPPEL_MINUTES} minutes avant. Les congés, les examens et les cours annulés ou déplacés suivent tout seuls, en quelques heures.
       </p>
       <ul className="space-y-2">
         {abonnements.map(({ m, webcal }) => (

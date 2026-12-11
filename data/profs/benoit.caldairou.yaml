@@ -49,5 +49,7 @@ calendrier:
    - { date: 2026-12-11, titre: Examen Windows, cours: 420-1X6-EM, type: examen }
    - { date: 2026-12-14, titre: Examen théorique 3, cours: 420-3M5-EM, type: examen }
    - { date: 2026-12-14, titre: Examen PowerPoint, cours: 420-1B3-EM, type: examen }
-   - { date: 2026-12-21, titre: Examen Final, cours: 420-3M5-EM, type: examen }
+   # Examens finaux : horaire des examens communs (PDF du 2026-12-10)
+   - { date: 2026-12-21, titre: Examen final, cours: 420-3M5-EM, groupe: 1010, debut: "11:30", fin: "14:30", local: D-0603, type: examen, evaluation: sommative }
+   - { date: 2026-12-21, titre: Examen final, cours: 420-3M5-EM, groupe: 1020, debut: "15:00", fin: "18:00", local: D-0603, type: examen, evaluation: sommative }
    - { date: 2026-12-22, titre: Examen Linux, cours: 420-1X6-EM, type: examen}

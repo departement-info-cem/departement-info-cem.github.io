@@ -1,6 +1,6 @@
 // Agendas à s'abonner (Google Agenda, Outlook, Calendrier d'Apple...) : des fichiers iCalendar (RFC 5545) générés au build.
 //  - Un par groupe (app/agenda/[fichier]/route.ts). L'étudiant s'y abonne depuis la page « Mes cours » : son appli d'agenda
-//    montre chaque séance de la session, avec un rappel 15 minutes avant.
+//    montre chaque séance de la session et chaque examen du groupe, avec un rappel 15 minutes avant.
 //  - Un par prof (app/[prof]/agenda.ics/route.ts), pour le prof lui-même : toute sa semaine (cours, dispos, centre d'aide,
 //    réunions) sur les dates de la session, ses dates à lui et le calendrier scolaire. Son adresse ne change pas d'une session à l'autre.
 // L'appli relit le fichier de temps en temps : congés, cours annulés ou déplacés et changements de la fiche suivent tout seuls.
@@ -85,7 +85,57 @@ export function seancesDuGroupe(g: GroupeCours, donnees: DonneesMesCours, scolai
   }));
 }
 
-/** Tous les agendas à générer : nom du fichier -> nom de l'agenda et ses séances. */
+/**
+ * Les examens d'un groupe pour l'agenda : les dates « examen » de la fiche de son prof, pour ce cours et ce groupe
+ * (ou tous ses groupes). Avec une heure : à cette heure, avec un rappel ; sans heure : toute la journée, sans rendre occupé.
+ */
+export function examensDuGroupe(g: GroupeCours, donnees: DonneesMesCours): EvenementAgenda[] {
+  const nomCours = donnees.cours[g.cours]?.nom;
+  const titre = `${libelle(choixDe(g))}${nomCours ? ` · ${nomCours}` : ""}`;
+  const pageProf = `${ORIGINE}${chemin(`/${g.prof}/`)}`;
+  const siteCours = donnees.cours[g.cours]?.url;
+  const prof = donnees.profs[g.prof]?.nom;
+  const base = fichierAgenda(g)!.replace(/\.ics$/, "");
+  const hhmm = (h: string) => minutesEnHeure(heureEnMinutes(h)!);
+  const evenements: EvenementAgenda[] = [];
+  const uids = new Set<string>();
+  const examens = (donnees.profs[g.prof]?.calendrier ?? []).filter((e) => e.type === "examen" && e.cours === g.cours && (!e.groupe || !g.groupe || e.groupe === g.groupe));
+  for (const e of examens) {
+    const commun = {
+      titre: `${e.titre ?? "Examen"} : ${titre}`,
+      lieu: e.local,
+      description: [
+        e.evaluation && `Évaluation ${e.evaluation}.`,
+        e.description,
+        prof && `Prof : ${prof}`,
+        e.local && `Local : ${e.local}`,
+        `Page du prof : ${pageProf}`,
+        siteCours && `Site du cours : ${siteCours}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      url: siteCours ?? pageProf,
+    };
+    // Distinct de la séance du même jour à la même heure (un examen pendant le cours)
+    const uid = (iso: string, heure: string) => {
+      let u = `${iso}-${heure}-${base}-examen-${slug(e.titre ?? "")}`;
+      for (let n = 2; uids.has(u); n++) u = `${iso}-${heure}-${base}-examen-${slug(e.titre ?? "")}-${n}`;
+      uids.add(u);
+      return `${u}@${DOMAINE}`;
+    };
+    if (!e.debut) {
+      evenements.push({ uid: uid(e.date, "jour"), date: e.date, au: e.au, ...commun, libre: true });
+      continue;
+    }
+    // Avec une heure : à cette heure, chaque jour
+    for (let iso = e.date; iso <= (e.au ?? e.date); iso = lendemain(iso)) {
+      evenements.push({ uid: uid(iso, hhmm(e.debut).replace(":", "")), date: iso, debut: hhmm(e.debut), fin: e.fin && hhmm(e.fin), ...commun, rappel: RAPPEL_MINUTES });
+    }
+  }
+  return evenements;
+}
+
+/** Tous les agendas à générer : nom du fichier -> nom de l'agenda, ses séances et ses examens. */
 export function agendasDesGroupes(donnees: DonneesMesCours, scolaire: CalendrierScolaire): Map<string, { nom: string; evenements: EvenementAgenda[] }> {
   const agendas = new Map<string, { nom: string; evenements: EvenementAgenda[] }>();
   for (const g of Object.values(donnees.groupes).flat()) {
@@ -93,7 +143,8 @@ export function agendasDesGroupes(donnees: DonneesMesCours, scolaire: Calendrier
     // Un groupe donné par deux profs (inscrit dans les deux fiches) : un seul fichier, celui du premier
     if (!fichier || agendas.has(fichier)) continue;
     const nomCours = donnees.cours[g.cours]?.nom;
-    agendas.set(fichier, { nom: `${libelle(choixDe(g))}${nomCours ? ` · ${nomCours}` : ""}`, evenements: seancesDuGroupe(g, donnees, scolaire) });
+    const evenements = [...seancesDuGroupe(g, donnees, scolaire), ...examensDuGroupe(g, donnees)].sort((a, b) => a.date.localeCompare(b.date) || (a.debut ?? "").localeCompare(b.debut ?? ""));
+    agendas.set(fichier, { nom: `${libelle(choixDe(g))}${nomCours ? ` · ${nomCours}` : ""}`, evenements });
   }
   return agendas;
 }

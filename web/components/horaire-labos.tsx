@@ -7,9 +7,9 @@ import { useMaintenant } from "@/app/_hooks/use-maintenant";
 import { useScolaire } from "@/app/_contexts/scolaire-context";
 import { HoraireSemaine, type InfoCours } from "@/components/horaire-semaine";
 import { useMesCours } from "@/app/_contexts/mes-cours-context";
-import { occupationsLocal, presencesCentreAide, type ProfHoraire } from "@/lib/maintenant";
-import { profsDeLOccupation } from "@/lib/mes-cours";
-import { isoDepuisDate } from "@/lib/temps";
+import { occupationsDatees, occupationsLocal, presencesCentreAide, type ProfHoraire } from "@/lib/maintenant";
+import { nomDuCours, profsDeLOccupation } from "@/lib/mes-cours";
+import { formaterDate, heureEnMinutes, isoDepuisDate, minutesEnHeure } from "@/lib/temps";
 
 // Horaire de la semaine d'un laboratoire, au choix.
 export function HoraireLabos({ labos, profs, cours }: { labos: Laboratoire[]; profs: ProfHoraire[]; cours: InfoCours }) {
@@ -64,9 +64,32 @@ export function HoraireLabo({ labo, profs, cours }: { labo: Laboratoire; profs: 
   const session = scolaire.sessions.find((s) => iso <= s.fin);
   const presences = session ? presencesCentreAide(labo.local, session.id, profs) : [];
   const occupations = session ? occupationsLocal(labo.local, session.id, labo, profs) : [];
+  // Examens communs, reprises... : les dates des profs dans ce local, à venir
+  const datees = occupationsDatees(labo.local, profs).filter((o) => (o.au ?? o.date) >= iso);
+  const h = (heure: string) => minutesEnHeure(heureEnMinutes(heure)!);
 
   return (
     <>
+      {datees.length > 0 && (
+        <div className="mb-4">
+          <h3 className="mb-2 font-bold">Examens et autres dates à venir</h3>
+          <ul className="divide-y rounded-lg border bg-card text-sm">
+            {datees.map((o) => (
+              <li key={`${o.date}-${o.debut}-${o.cours}-${o.groupe}`} className="flex flex-col gap-1 p-3 sm:flex-row sm:gap-4">
+                <span className="w-44 shrink-0 font-semibold">
+                  {o.date === iso ? "Aujourd'hui" : formaterDate(o.date)}
+                  {o.au && ` au ${formaterDate(o.au).toLowerCase()}`}
+                </span>
+                <span>
+                  {h(o.debut)}–{h(o.fin)} · <strong>{[o.titre, o.cours && nomDuCours(o.cours, donnees.cours)].filter(Boolean).join(" · ")}</strong>
+                  {o.groupe && ` gr. ${o.groupe}`}
+                  {o.prof && <span className="text-muted-foreground"> · {o.prof}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {!(labo.complet && labo.session === session?.id) && (
         <p className="mb-3 rounded-md border border-cem-jaune bg-cem-jaune-pale text-cem-marine p-2 text-sm">Horaire incomplet : d&apos;autres cours peuvent avoir lieu dans ce local.</p>
       )}
