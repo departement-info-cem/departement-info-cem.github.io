@@ -117,6 +117,10 @@ https://info.cegepmontpetit.ca/prenom.nom/calendrier/?cours=420-5N6-EM`}</pre>
           </p>
           <pre className="overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{`https://info.cegepmontpetit.ca/prenom.nom/agenda.ics`}</pre>
           <p className="mt-2 text-sm text-muted-foreground">
+            Ces applis donnent une seule couleur à un calendrier abonné : comme sur le site, chaque événement commence donc par une pastille de couleur. 🟢 cours, 🔵 dispos, 🟡 centre d&apos;aide,
+            ⚪ réunions, 🟠 remises, 🔴 examens, absences et congés.
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
             Pas de rappel dans ce fichier : règle les notifications de ce calendrier dans ton appli. Pour tes étudiants, c&apos;est la page Mes cours : un agenda par groupe, avec un rappel avant chaque séance.
           </p>
         </section>

@@ -65,7 +65,8 @@ Les logos de l'en-tête sont dans `web/public/images/liens/`.
   Les étudiants s'y abonnent depuis la page Mes cours.
 - `/<prof>/agenda.ics` : l'agenda du prof lui-même, sans rappel. Sa semaine (cours, dispos, centre d'aide, réunions, autres plages) sur chaque jour
   de sa session, ses dates (remises, examens, absences, cours déplacés) et le calendrier scolaire. Les boutons sont au bas de sa page.
-  L'adresse ne change pas d'une session à l'autre.
+  L'adresse ne change pas d'une session à l'autre. Google, Outlook et Apple donnent une seule couleur à un agenda abonné : chaque titre
+  commence par une pastille de la couleur du site (🟢 cours, 🔵 dispo, 🟡 centre d'aide...), avec `COLOR` et `CATEGORIES` pour les applis qui les lisent.
 
 Dans les deux, le calendrier scolaire décide des jours (rien les jours sans cours, l'horaire d'un autre jour quand il change).
 Une absence annule les cours et les dispos, qui restent visibles sans rendre occupé ; un cours déplacé paraît aussi à sa nouvelle date.
