@@ -57,6 +57,19 @@ Les logos de l'en-tête sont dans `web/public/images/liens/`.
 
 `/<prof>/horaire/` et `/<prof>/calendrier/`, avec `?cours=420-5N6-EM` au besoin.
 
+## Agendas à s'abonner (.ics)
+
+Écrits à chaque build (`web/lib/agenda.ts`) ; Google Agenda, Outlook et le Calendrier d'Apple les relisent d'eux-mêmes.
+
+- `/agenda/<session>-<cours>-<groupe>.ics` (ex. `/agenda/A2026-5N6-1020.ics`) : les séances d'un groupe, avec un rappel 15 minutes avant.
+  Les étudiants s'y abonnent depuis la page Mes cours.
+- `/<prof>/agenda.ics` : l'agenda du prof lui-même, sans rappel. Sa semaine (cours, dispos, centre d'aide, réunions, autres plages) sur chaque jour
+  de sa session, ses dates (remises, examens, absences, cours déplacés) et le calendrier scolaire. Les boutons sont au bas de sa page.
+  L'adresse ne change pas d'une session à l'autre.
+
+Dans les deux, le calendrier scolaire décide des jours (rien les jours sans cours, l'horaire d'un autre jour quand il change).
+Une absence annule les cours et les dispos, qui restent visibles sans rendre occupé ; un cours déplacé paraît aussi à sa nouvelle date.
+
 ## Raccourcis vers les sites des cours
 
 `/4W6/`, `/4D5/`... Une page par cours qui a une `url` dans `data/cours.yaml` (et une par ancien numéro en `alias`),

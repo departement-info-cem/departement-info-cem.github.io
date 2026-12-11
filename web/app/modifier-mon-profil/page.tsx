@@ -109,6 +109,19 @@ https://info.cegepmontpetit.ca/prenom.nom/calendrier/?cours=420-5N6-EM`}</pre>
         </section>
 
         <section>
+          <h2 className="mb-2 text-2xl font-bold">Ton horaire dans ton agenda</h2>
+          <p className="mb-2 text-sm text-muted-foreground">
+            Google Agenda, Outlook ou le Calendrier d&apos;Apple peuvent s&apos;abonner à ton horaire : tes cours, dispos, heures au centre d&apos;aide et réunions sur chaque jour de la session, tes dates
+            (remises, examens, absences, cours déplacés) et le calendrier scolaire. Les boutons sont au bas de ta page, sous « Modifier ma page ». L&apos;adresse reste la même d&apos;une session à l&apos;autre, et
+            chaque modification de ta fiche y paraît en quelques heures (jusqu&apos;à une journée dans Google et Outlook).
+          </p>
+          <pre className="overflow-x-auto rounded bg-muted p-3 font-mono text-xs">{`https://info.cegepmontpetit.ca/prenom.nom/agenda.ics`}</pre>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Pas de rappel dans ce fichier : règle les notifications de ce calendrier dans ton appli. Pour tes étudiants, c&apos;est la page Mes cours : un agenda par groupe, avec un rappel avant chaque séance.
+          </p>
+        </section>
+
+        <section>
           <h2 className="mb-2 text-2xl font-bold">Remplir « Mes cours » de ton groupe</h2>
           <p className="mb-2 text-sm text-muted-foreground">
             Envoie à ton groupe (Teams, Léa) une adresse du site suivie de <code>?mescours=</code>, du cours en abrégé et du groupe. Tes étudiants voient le site avec ce cours, puis cliquent « Garder ces cours » : ton horaire, tes dispos et tes dates paraissent dans leur page Mes cours.
