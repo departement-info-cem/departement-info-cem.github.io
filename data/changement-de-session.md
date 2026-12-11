@@ -71,6 +71,21 @@ Ces cas demandent une information que le PDF n'a pas : rassemble-les, et agis su
 - Rends compte à l'utilisateur : les fiches mises à jour, les cas de l'étape 3, les fiches en attente des dispos du prof (celles qui ont `prerempli: true`).
 - La PR ne change que des données : pas de captures avant / après.
 
+## Horaire des examens communs
+
+Vers la fin de la session, le cégep publie l'« Horaire des examens communs » : un PDF en tableau (cours, groupe, date, heures, local, titulaire) que `pdftotext -layout` lit.
+Garde seulement les lignes dont le local est dans `data/laboratoires.yaml` (`D0602` → `D-0602`) : ce sont nos cours.
+
+- Chaque ligne va dans le `calendrier:` de la fiche de son titulaire, une par groupe, sous le commentaire `# Examens finaux : horaire des examens communs (PDF du …)` (la date « Mise à jour » au bas des pages) :
+  `- { date: 2026-12-18, titre: Examen final, cours: 420-1P6-EM, groupe: 1050, debut: "08:00", fin: "11:00", local: D-0602, type: examen, evaluation: sommative }`
+- Le prof a déjà inscrit cet examen (sans heure ni local) : complète sa ligne (un groupe par ligne).
+- Un titulaire sans fiche : signale-le à l'utilisateur.
+
+Le site fait le reste : le local paraît occupé pendant l'examen (page Locaux), la page du local liste ses examens à venir,
+et l'examen paraît dans le calendrier du prof et dans « Mes cours » de ses étudiants. Ces dates partiront au changement de session (étape 2, `calendrier:`).
+
+**Fini quand :** chaque ligne du PDF dans un de nos locaux se trouve dans la fiche de son prof, `npm run valider` et `npm test` passent, et la page d'un local à examen (`/locaux/D-0602/`) les liste.
+
 ## Pendant la session
 
 Un prof envoie ses dispos, son centre d'aide ou une correction : mets-les dans sa fiche, et enlève `prerempli: true` quand il a confirmé son horaire.

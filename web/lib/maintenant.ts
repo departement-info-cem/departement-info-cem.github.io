@@ -75,7 +75,8 @@ export function prochaineDispo(prof: Pick<ProfHoraire, "session" | "calendrier" 
 
 // ---------- Laboratoires ----------
 
-export type Occupation = Laboratoire["occupations"][number] & { prof?: string };
+/** date (et au) : une occupation datée, hors de l'horaire de la semaine (voir occupationsDatees) */
+export type Occupation = Laboratoire["occupations"][number] & { prof?: string; date?: string; au?: string };
 
 /** D-0003, d0003 et D-3 désignent le même local. */
 export const normaliserLocal = (l: string) => l.toUpperCase().replace(/\s/g, "").replace(/^([A-Z])-?0*(\d+)$/, "$1$2");
@@ -105,6 +106,39 @@ export function occupationsLocal(local: string, session: string, labo: Laboratoi
     }
   }
   return [...resultat.values()];
+}
+
+/** Une date d'un prof qui occupe un local : elle donne le local et ses heures (examen commun, reprise...). */
+export const occupeUnLocal = (e: EvenementProf): e is EvenementProf & { local: string; debut: string; fin: string } => e.type !== "absence" && Boolean(e.local && e.debut && e.fin);
+
+const ceJour = (iso: string) => (o: { date?: string; au?: string }) => Boolean(o.date) && o.date! <= iso && iso <= (o.au ?? o.date!);
+
+/**
+ * Les dates où un local est occupé hors de son horaire de la semaine : celles des calendriers de profs qui donnent ce local
+ * et des heures (examens communs, reprises...), même un jour sans cours réguliers. Les groupes d'un même examen sont réunis.
+ */
+export function occupationsDatees(local: string, profs: Pick<ProfHoraire, "nom" | "calendrier">[]): (Occupation & { date: string })[] {
+  const resultat = new Map<string, Occupation & { date: string }>();
+  const reunir = (liste: string | undefined, x: string | undefined) => [...new Set([...(liste ? liste.split(", ") : []), ...(x ? [x] : [])])].join(", ") || undefined;
+  for (const p of profs)
+    for (const e of p.calendrier ?? []) {
+      if (!occupeUnLocal(e) || normaliserLocal(e.local) !== normaliserLocal(local)) continue;
+      const titre = e.titre ?? (e.type === "deplacement" ? "Cours déplacé" : undefined);
+      const cle = [e.date, e.au, heureEnMinutes(e.debut), heureEnMinutes(e.fin), e.cours?.toUpperCase(), titre].join("|");
+      const deja = resultat.get(cle);
+      resultat.set(cle, {
+        date: e.date,
+        au: e.au,
+        jour: jourDeLaSemaine(dateDepuisIso(e.date)),
+        debut: e.debut,
+        fin: e.fin,
+        cours: e.cours,
+        titre,
+        groupe: reunir(deja?.groupe, e.groupe),
+        prof: reunir(deja?.prof, p.nom),
+      });
+    }
+  return [...resultat.values()].sort((a, b) => a.date.localeCompare(b.date) || heureEnMinutes(a.debut)! - heureEnMinutes(b.debut)!);
 }
 
 /**
@@ -138,11 +172,11 @@ export function etatLabo(labo: Laboratoire, profs: ProfHoraire[], scolaire: Cale
   const toutes = occupationsLocal(labo.local, s.session, labo, profs);
   // Les groupes du soir (AEC) ne suivent pas le calendrier : ils occupent le local selon le vrai jour de la semaine
   const horsCalendrier = toutes.filter((o) => o.horsCalendrier && normaliserJour(o.jour) === jourReel);
-  const soir = horsCalendrier.find((o) => dansPlage(o, m));
-  if (s.sansCours && soir) return { etat: "occupe", occupation: soir, jusqua: minutesEnHeure(heureEnMinutes(soir.fin)!) };
+  // Les dates des profs (examens communs, reprises) occupent le local ce jour-là, même sans cours réguliers
+  const datees = occupationsDatees(labo.local, profs).filter(ceJour(iso));
   // Journée JR, EC, congé... : l'horaire habituel ne s'applique pas
-  if (s.sansCours) return { etat: "inconnu", raison: s.raison };
-  const duJour = [...toutes.filter((o) => !o.horsCalendrier && normaliserJour(o.jour) === s.horaireSuivi), ...horsCalendrier];
+  const regulieres = s.sansCours ? [] : toutes.filter((o) => !o.horsCalendrier && normaliserJour(o.jour) === s.horaireSuivi);
+  const duJour = [...datees, ...regulieres, ...horsCalendrier];
   // Un cours qui commence dans 10 minutes ou moins occupe déjà le local
   const enCours =
     duJour.find((o) => dansPlage(o, m)) ?? duJour.find((o) => heureEnMinutes(o.debut)! > m && heureEnMinutes(o.debut)! - m <= PAUSE);
@@ -152,6 +186,7 @@ export function etatLabo(labo: Laboratoire, profs: ProfHoraire[], scolaire: Cale
     for (let suivant; (suivant = duJour.find((o) => heureEnMinutes(o.debut)! <= fin + PAUSE && heureEnMinutes(o.fin)! > fin)); ) fin = heureEnMinutes(suivant.fin)!;
     return { etat: "occupe", occupation: enCours, jusqua: minutesEnHeure(fin) };
   }
+  if (s.sansCours) return { etat: "inconnu", raison: s.raison };
   if (!labo.complet || labo.session !== s.session) return { etat: "inconnu", raison: "horaire incomplet" };
   const [ouvre, ferme] = [heureEnMinutes(labo.ouverture)!, heureEnMinutes(labo.fermeture)!];
   if (m < ouvre || m >= ferme) return { etat: "inconnu", raison: `fermé de ${formaterHeure(labo.fermeture)} à ${formaterHeure(labo.ouverture)}` };
@@ -159,21 +194,24 @@ export function etatLabo(labo: Laboratoire, profs: ProfHoraire[], scolaire: Cale
   return { etat: "libre", jusqua: minutesEnHeure(prochain) };
 }
 
-/** Le prochain cours dans un local (autre que celui en cours) dans les 14 prochains jours. */
+/** Le prochain cours (ou examen, reprise...) dans un local, autre que celui en cours, dans les 14 prochains jours. */
 export function prochainCours(labo: Laboratoire, profs: ProfHoraire[], scolaire: CalendrierScolaire, date: Date): { iso: string; occupation: Occupation } | undefined {
   const m = minutes(date);
   // Un cours qui commence dans moins de 10 minutes est déjà affiché comme « occupé »
   const actuel = etatLabo(labo, profs, scolaire, date).occupation;
   const debutApres = actuel ? Math.max(m, heureEnMinutes(actuel.debut)!) : m;
+  const datees = occupationsDatees(labo.local, profs);
   for (let i = 0; i < 14; i++) {
     const d = dateDepuisIso(isoDepuisDate(date));
     d.setDate(d.getDate() + i);
     const iso = isoDepuisDate(d);
     const s = situationDuJour(scolaire, iso);
     if (!s.session) continue;
-    const occupation = occupationsLocal(labo.local, s.session, labo, profs)
+    const occupation = [
+      ...datees.filter(ceJour(iso)),
       // Les groupes du soir (AEC) suivent le vrai jour de la semaine, même un jour sans cours réguliers
-      .filter((o) => o.cours && (o.horsCalendrier ? normaliserJour(o.jour) === jourDeLaSemaine(d) : !s.sansCours && normaliserJour(o.jour) === s.horaireSuivi))
+      ...occupationsLocal(labo.local, s.session, labo, profs).filter((o) => o.cours && (o.horsCalendrier ? normaliserJour(o.jour) === jourDeLaSemaine(d) : !s.sansCours && normaliserJour(o.jour) === s.horaireSuivi)),
+    ]
       .filter((o) => i > 0 || heureEnMinutes(o.debut)! > debutApres)
       .sort((a, b) => heureEnMinutes(a.debut)! - heureEnMinutes(b.debut)!)[0];
     if (occupation) return { iso, occupation };
@@ -222,8 +260,9 @@ export function resumeMaintenant(profs: ProfHoraire[], labos: Laboratoire[], sco
   const ordre = ["libre", "occupe", "inconnu"];
   const etats = labos.map((l) => ({ l, e: etatLabo(l, profs, scolaire, date) })).sort((a, b) => ordre.indexOf(a.e.etat) - ordre.indexOf(b.e.etat));
   const libres = etats.filter(({ e }) => e.etat === "libre").sort((a, b) => b.e.jusqua!.localeCompare(a.e.jusqua!));
-  // Un cours qui finit à la fermeture ne libère rien pour aujourd'hui
-  const premier = etats.filter(({ l, e }) => e.etat === "occupe" && e.jusqua! < l.fermeture).sort((a, b) => a.e.jusqua!.localeCompare(b.e.jusqua!))[0];
+  // Un cours qui finit à la fermeture ne libère rien pour aujourd'hui ; un jour sans cours réguliers (examens communs),
+  // le local n'est pas dit libre après son examen
+  const premier = etats.filter(({ l, e }) => !situation.sansCours && e.etat === "occupe" && e.jusqua! < l.fermeture).sort((a, b) => a.e.jusqua!.localeCompare(b.e.jusqua!))[0];
 
   let raison: string | undefined;
   if (!situation.session) raison = "Nous sommes hors session";
@@ -237,7 +276,13 @@ export function resumeMaintenant(profs: ProfHoraire[], labos: Laboratoire[], sco
 
 /** Le bandeau est sur toutes les pages : on garde seulement les profs qui y changent quelque chose. */
 export function profsUtiles(profs: ProfHoraire[], labos: Laboratoire[]): ProfHoraire[] {
+  const estLabo = (local: string) => labos.some((l) => normaliserLocal(l.local) === normaliserLocal(local));
   const officiel = (p: ProfHoraire, x: Plage) =>
     labos.some((l) => l.session === p.session && normaliserLocal(l.local) === normaliserLocal(x.local ?? "") && l.occupations.some((o) => memeCours(o, x)));
-  return profs.filter((p) => p.plages.some((x) => estDispo(x) || (x.type === "cours" && x.local && !officiel(p, x))));
+  return profs.flatMap((p) => {
+    if (p.plages.some((x) => estDispo(x) || (x.type === "cours" && x.local && !officiel(p, x)))) return [p];
+    // Ses dates dans un labo (examens communs, reprises) : seulement elles, ses cours sont déjà dans l'horaire officiel
+    const datees = (p.calendrier ?? []).filter((e) => occupeUnLocal(e) && estLabo(e.local));
+    return datees.length ? [{ ...p, plages: [], calendrier: datees }] : [];
+  });
 }

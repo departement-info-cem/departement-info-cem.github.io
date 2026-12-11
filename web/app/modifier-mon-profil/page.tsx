@@ -167,6 +167,9 @@ https://info.cegepmontpetit.ca/prenom.nom/calendrier/?cours=420-5N6-EM`}</pre>
                 <strong>evaluation</strong> : <code>sommative</code> ou <code>formative</code>. Avec <code>cours</code> (et <code>groupe</code> au besoin), la date paraît dans le calendrier et les rappels de tes étudiants (page Mes cours), tout comme tes absences et tes cours déplacés.{" "}
                 <strong>absence</strong> annule les cours et les dispos de ces jours ; elle paraît seulement comme « Cours annulé », sans titre ni motif. <strong>deplacement</strong> reprend le cours du jour <code>remplace</code> à <code>date</code>, souvent une journée JR (même heure et même local, sauf si tu ajoutes <code>debut</code>, <code>fin</code>, <code>local</code>).
               </p>
+              <p className="mt-2 text-muted-foreground">
+                Une date avec <code>local</code>, <code>debut</code> et <code>fin</code> (un examen dans un labo, par exemple) rend ce local occupé à ces heures-là sur la page Locaux.
+              </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
               <h3 className="mb-2 font-bold">Pièges fréquents</h3>

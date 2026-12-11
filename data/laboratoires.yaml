@@ -12,7 +12,8 @@
 # « horsCalendrier: true » : groupe du soir (AEC) qui ne suit pas le calendrier scolaire (JR, relâche, horaire modifié...).
 # « complet: true » dit que toutes les occupations de la session sont connues.
 # « centreAide: true » : le local du centre d'aide, marqué d'une étoile.
-# Les cours et les plages « centre-aide » inscrits dans les fiches des profs (data/profs) sont ajoutés automatiquement.
+# Les cours et les plages « centre-aide » inscrits dans les fiches des profs (data/profs) sont ajoutés automatiquement,
+# tout comme les dates de leur calendrier qui donnent un local et des heures (examens communs, reprises).
 
 - local: D-0003
   postes: 24

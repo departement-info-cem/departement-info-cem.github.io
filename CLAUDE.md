@@ -5,7 +5,7 @@ le contenu dans `data/` (YAML).
 
 Commandes du site (dans `web/`) : voir [web/README.md](web/README.md). Particularités de cette version de Next.js : @web/AGENTS.md
 
-**Nouvelle session**, ou mise à jour des horaires des profs et des labos : suis [data/changement-de-session.md](data/changement-de-session.md).
+**Nouvelle session**, mise à jour des horaires des profs et des labos, ou horaire des examens communs : suis [data/changement-de-session.md](data/changement-de-session.md).
 
 ## Captures avant / après dans les PR
 
