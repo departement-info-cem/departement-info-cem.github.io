@@ -19,7 +19,7 @@ export function EnCeMoment({ profs, labos }: { profs: ProfHoraire[]; labos: Labo
   const { lien } = useMesCours();
   if (!maintenant) return <div className="h-40 animate-pulse rounded-lg bg-muted" aria-label="Chargement" />;
 
-  const { iso, situation, etats, ...resume } = resumeMaintenant(profs, labos, scolaire, maintenant);
+  const { iso, situation, examensCommuns, etats, ...resume } = resumeMaintenant(profs, labos, scolaire, maintenant);
   // Mes profs et ceux de mes cours d'abord (« Mes cours »), même si leur dispo est plus tard
   const dispos = trierPourMoi(resume.dispos, ({ p }) => lien(p.id));
   const bientot = trierPourMoi(resume.bientot, ({ p }) => lien(p.id)).slice(0, 8);
@@ -33,7 +33,11 @@ export function EnCeMoment({ profs, labos }: { profs: ProfHoraire[]; labos: Labo
       {(situation.sansCours || !situation.session) && (
         <p className="flex items-center gap-2 rounded-lg border border-cem-jaune bg-cem-jaune-pale text-cem-marine p-3 text-sm">
           <CalendarOff className="size-4 shrink-0" />
-          {situation.session ? "Pas de cours réguliers aujourd'hui : les horaires habituels ne s'appliquent pas." : "Nous sommes hors session."}
+          {!situation.session
+            ? "Nous sommes hors session."
+            : examensCommuns
+              ? "Pas de cours réguliers aujourd'hui : les labos restent ouverts aux étudiants en dehors des examens."
+              : "Pas de cours réguliers aujourd'hui : les horaires habituels ne s'appliquent pas."}
         </p>
       )}
       <div className="grid gap-4 md:grid-cols-2">

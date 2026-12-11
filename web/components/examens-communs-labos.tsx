@@ -44,7 +44,7 @@ export function ExamensCommunsLabos({ labos, profs }: { labos: Laboratoire[]; pr
   return (
     <section id="examens-communs" className="scroll-mt-20">
       <h2 className="mb-1 text-2xl font-bold">Les labos les jours d&apos;examens communs</h2>
-      <p className="mb-3 text-muted-foreground">Pas de cours réguliers ces jours-là : voici les examens et les cours du soir dans chaque labo. Une case vide : aucun cours ni examen connu.</p>
+      <p className="mb-3 text-muted-foreground">Pas de cours réguliers ces jours-là : voici les examens et les cours du soir dans chaque labo. En dehors de ces heures, les labos sont ouverts aux étudiants.</p>
       <div className="mb-4 flex flex-wrap gap-2">
         {jours.map((j) => (
           <button

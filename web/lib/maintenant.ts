@@ -1,6 +1,6 @@
 // Page « Locaux » : où sont les profs et quels laboratoires sont libres, en tenant compte du calendrier
 // scolaire (congés, JR, horaires modifiés) et des absences inscrites par les profs.
-import type { CalendrierScolaire, Laboratoire } from "@/app/_types/divers";
+import { SANS_COURS, type CalendrierScolaire, type Laboratoire } from "@/app/_types/divers";
 import type { EvenementProf, Plage, Prof } from "@/app/_types/prof";
 import { situationDuJour } from "@/lib/calendrier";
 import { estDispo, fusionnerDispos, type PlageAffichee } from "@/lib/horaire";
@@ -175,13 +175,21 @@ export function occupationsDuJour(labo: Laboratoire, profs: ProfHoraire[], scola
   ].sort((a, b) => heureEnMinutes(a.debut)! - heureEnMinutes(b.debut)!);
 }
 
-/** Les jours d'évaluations terminales communes (EC, EUL) des 14 prochains jours : pas de cours réguliers, des examens. */
+/**
+ * Un jour d'évaluations terminales communes (EC, EUL) : pas de cours réguliers, mais les labos restent ouverts aux
+ * étudiants en dehors des examens. Pas si le même jour est aussi un congé, une suspension...
+ */
+export function jourExamensCommuns(scolaire: CalendrierScolaire, iso: string): boolean {
+  const sansCours = scolaire.journees.filter((j) => SANS_COURS.includes(j.type) && j.date <= iso && iso <= (j.au ?? j.date));
+  return sansCours.length > 0 && sansCours.every((j) => j.type === "evaluations") && Boolean(situationDuJour(scolaire, iso).session);
+}
+
+/** Les jours d'examens communs des 14 prochains jours. */
 export function joursExamensCommuns(scolaire: CalendrierScolaire, depuis: string, jours = 14): string[] {
   const resultat: string[] = [];
   for (let i = 0, d = dateDepuisIso(depuis); i < jours; i++, d.setDate(d.getDate() + 1)) {
     const iso = isoDepuisDate(d);
-    const communes = scolaire.journees.some((j) => j.type === "evaluations" && j.date <= iso && iso <= (j.au ?? j.date));
-    if (communes && situationDuJour(scolaire, iso).session) resultat.push(iso);
+    if (jourExamensCommuns(scolaire, iso)) resultat.push(iso);
   }
   return resultat;
 }
@@ -206,7 +214,8 @@ export function etatLabo(labo: Laboratoire, profs: ProfHoraire[], scolaire: Cale
     for (let suivant; (suivant = duJour.find((o) => heureEnMinutes(o.debut)! <= fin + PAUSE && heureEnMinutes(o.fin)! > fin)); ) fin = heureEnMinutes(suivant.fin)!;
     return { etat: "occupe", occupation: enCours, jusqua: minutesEnHeure(fin) };
   }
-  if (s.sansCours) return { etat: "inconnu", raison: s.raison };
+  // Un jour d'examens communs, le labo est libre en dehors de ses examens ; un jour JR, de congé... on ne sait pas
+  if (s.sansCours && !jourExamensCommuns(scolaire, iso)) return { etat: "inconnu", raison: s.raison };
   if (!labo.complet || labo.session !== s.session) return { etat: "inconnu", raison: "horaire incomplet" };
   const [ouvre, ferme] = [heureEnMinutes(labo.ouverture)!, heureEnMinutes(labo.fermeture)!];
   if (m < ouvre || m >= ferme) return { etat: "inconnu", raison: `fermé de ${formaterHeure(labo.fermeture)} à ${formaterHeure(labo.ouverture)}` };
@@ -241,11 +250,13 @@ export function prochainCours(labo: Laboratoire, profs: ProfHoraire[], scolaire:
 
 /** « Les labos ferment à 23h00. » ou « Les labos rouvrent à 7h00. », les jours de cours seulement. */
 export function heuresLabos(labos: Laboratoire[], scolaire: CalendrierScolaire, date: Date): string | undefined {
-  const jourDeCours = (d: Date) => {
-    const s = situationDuJour(scolaire, isoDepuisDate(d));
-    return Boolean(s.session) && !s.sansCours && !["samedi", "dimanche"].includes(jourDeLaSemaine(d));
+  // Les jours de cours, et les jours d'examens communs
+  const ouverts = (d: Date) => {
+    const iso = isoDepuisDate(d);
+    const s = situationDuJour(scolaire, iso);
+    return Boolean(s.session) && (!s.sansCours || jourExamensCommuns(scolaire, iso)) && !["samedi", "dimanche"].includes(jourDeLaSemaine(d));
   };
-  if (!labos.length || !jourDeCours(date)) return undefined;
+  if (!labos.length || !ouverts(date)) return undefined;
   const ouverture = labos.map((l) => l.ouverture).sort()[0];
   const fermeture = labos.map((l) => l.fermeture).sort().at(-1)!;
   const m = minutes(date);
@@ -253,7 +264,7 @@ export function heuresLabos(labos: Laboratoire[], scolaire: CalendrierScolaire, 
   const demain = dateDepuisIso(isoDepuisDate(date));
   demain.setDate(demain.getDate() + 1);
   // La veille d'une fin de semaine ou d'un congé, on ne sait pas quand ils rouvrent
-  if (m >= heureEnMinutes(fermeture)! && !jourDeCours(demain)) return "Les labos sont fermés.";
+  if (m >= heureEnMinutes(fermeture)! && !ouverts(demain)) return "Les labos sont fermés.";
   return `Les labos rouvrent à ${formaterHeure(ouverture)}.`;
 }
 
@@ -264,6 +275,7 @@ export type ResumeMaintenant = ReturnType<typeof resumeMaintenant>;
 export function resumeMaintenant(profs: ProfHoraire[], labos: Laboratoire[], scolaire: CalendrierScolaire, date: Date) {
   const iso = isoDepuisDate(date);
   const situation = situationDuJour(scolaire, iso);
+  const examensCommuns = jourExamensCommuns(scolaire, iso);
   const avecHoraire = profs.filter((p) => p.plages.length > 0 && p.session && p.session === situation.session);
   const dispos = avecHoraire.flatMap((p) => {
     const e = etatProf(p, scolaire, date);
@@ -280,9 +292,9 @@ export function resumeMaintenant(profs: ProfHoraire[], labos: Laboratoire[], sco
   const ordre = ["libre", "occupe", "inconnu"];
   const etats = labos.map((l) => ({ l, e: etatLabo(l, profs, scolaire, date) })).sort((a, b) => ordre.indexOf(a.e.etat) - ordre.indexOf(b.e.etat));
   const libres = etats.filter(({ e }) => e.etat === "libre").sort((a, b) => b.e.jusqua!.localeCompare(a.e.jusqua!));
-  // Un cours qui finit à la fermeture ne libère rien pour aujourd'hui ; un jour sans cours réguliers (examens communs),
-  // le local n'est pas dit libre après son examen
-  const premier = etats.filter(({ l, e }) => !situation.sansCours && e.etat === "occupe" && e.jusqua! < l.fermeture).sort((a, b) => a.e.jusqua!.localeCompare(b.e.jusqua!))[0];
+  // Un cours qui finit à la fermeture ne libère rien pour aujourd'hui ; un jour sans cours réguliers (JR, congé...),
+  // le local n'est pas dit libre après : on ne sait pas. Un jour d'examens communs, si.
+  const premier = etats.filter(({ l, e }) => (!situation.sansCours || examensCommuns) && e.etat === "occupe" && e.jusqua! < l.fermeture).sort((a, b) => a.e.jusqua!.localeCompare(b.e.jusqua!))[0];
 
   let raison: string | undefined;
   if (!situation.session) raison = "Nous sommes hors session";
@@ -291,7 +303,7 @@ export function resumeMaintenant(profs: ProfHoraire[], labos: Laboratoire[], sco
   else if (["samedi", "dimanche"].includes(jourDeLaSemaine(date))) raison = "C'est la fin de semaine";
   else if (labos.length > 0 && etats.every(({ e }) => e.raison === "horaire incomplet")) raison = "L'horaire des locaux de cette session n'est pas encore inscrit";
 
-  return { iso, situation, dispos, bientot, etats, libres, prochainLibre: premier && { local: premier.l.local, heure: premier.e.jusqua! }, heures: heuresLabos(labos, scolaire, date), raison };
+  return { iso, situation, examensCommuns, dispos, bientot, etats, libres, prochainLibre: premier && { local: premier.l.local, heure: premier.e.jusqua! }, heures: heuresLabos(labos, scolaire, date), raison };
 }
 
 /** Le bandeau est sur toutes les pages : on garde seulement les profs qui y changent quelque chose. */
