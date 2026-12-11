@@ -121,7 +121,7 @@ https://info.cegepmontpetit.ca/prenom.nom/calendrier/?cours=420-5N6-EM`}</pre>
             ⚪ réunions, 🟠 remises, 🔴 examens, absences et congés.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Pas de rappel dans ce fichier : règle les notifications de ce calendrier dans ton appli. Pour tes étudiants, c&apos;est la page Mes cours : un agenda par groupe, avec un rappel avant chaque séance.
+            Pas de rappel dans ce fichier : règle les notifications de ce calendrier dans ton appli. Pour tes étudiants, c&apos;est la page Mes cours : un agenda par groupe, avec tes examens et un rappel avant chaque séance.
           </p>
         </section>
 
@@ -168,7 +168,7 @@ https://info.cegepmontpetit.ca/prenom.nom/calendrier/?cours=420-5N6-EM`}</pre>
                 <strong>absence</strong> annule les cours et les dispos de ces jours ; elle paraît seulement comme « Cours annulé », sans titre ni motif. <strong>deplacement</strong> reprend le cours du jour <code>remplace</code> à <code>date</code>, souvent une journée JR (même heure et même local, sauf si tu ajoutes <code>debut</code>, <code>fin</code>, <code>local</code>).
               </p>
               <p className="mt-2 text-muted-foreground">
-                Une date avec <code>local</code>, <code>debut</code> et <code>fin</code> (un examen dans un labo, par exemple) rend ce local occupé à ces heures-là sur la page Locaux.
+                Un <strong>examen</strong> paraît aussi dans l&apos;agenda du groupe, celui auquel tes étudiants s&apos;abonnent (page Mes cours), à son heure si tu donnes <code>debut</code> et <code>fin</code>. Une date avec <code>local</code>, <code>debut</code> et <code>fin</code> (un examen dans un labo, par exemple) rend ce local occupé à ces heures-là sur la page Locaux.
               </p>
             </div>
             <div className="rounded-lg border bg-card p-4">
