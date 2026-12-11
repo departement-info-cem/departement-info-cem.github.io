@@ -133,10 +133,14 @@ describe("en ce moment", () => {
     const labo = { local: "D-0704", session: "A2026", complet: true, ouverture: "08:00", fermeture: "18:00", occupations: [] };
     // Le 18 décembre : évaluations terminales communes. Les deux groupes du même examen sont réunis.
     expect(etatLabo(labo, profs, scolaire, new Date(2026, 11, 18, 7, 55))).toMatchObject({ etat: "occupe", jusqua: "11:00", occupation: { titre: "Examen final", groupe: "1010, 1020", prof: "A B, C D" } });
-    expect(etatLabo(labo, profs, scolaire, new Date(2026, 11, 18, 12, 30))).toMatchObject({ etat: "inconnu", raison: "Évaluations terminales communes" });
+    // En dehors de ses examens, le labo reste ouvert aux étudiants
+    expect(etatLabo(labo, profs, scolaire, new Date(2026, 11, 18, 12, 30))).toMatchObject({ etat: "libre", jusqua: "18:00" });
     expect(prochainCours(labo, profs, scolaire, new Date(2026, 11, 17, 18))).toMatchObject({ iso: "2026-12-18", occupation: { debut: "08:00", cours: "420-1P6-EM" } });
-    // Après l'examen, le local n'est pas dit libre : le bandeau ne promet pas qu'il « se libère »
-    expect(resumeMaintenant(profs, [labo], scolaire, new Date(2026, 11, 18, 9)).prochainLibre).toBeUndefined();
+    expect(resumeMaintenant(profs, [labo], scolaire, new Date(2026, 11, 18, 9)).prochainLibre).toEqual({ local: "D-0704", heure: "11:00" });
+    // Un jour JR, on ne sait pas : le labo n'est pas dit libre
+    const jr = { date: "2026-12-10", titre: "Reprise", type: "deplacement" as const, cours: "420-1P6-EM", debut: "08:00", fin: "11:00", local: "D-0704" };
+    expect(etatLabo(labo, [{ id: "a.b", nom: "A B", ...prof, calendrier: [jr] }], scolaire, new Date(2026, 11, 10, 12))).toMatchObject({ etat: "inconnu", raison: "Journée particulière d'enseignement (reprises)" });
+    expect(resumeMaintenant([{ id: "a.b", nom: "A B", ...prof, calendrier: [jr] }], [labo], scolaire, new Date(2026, 11, 10, 9)).prochainLibre).toBeUndefined();
   });
 });
 
@@ -265,6 +269,14 @@ describe("les labos les jours d'examens communs", () => {
     expect(joursExamensCommuns(scolaire, "2026-12-02")).toEqual(["2026-12-15"]);
     expect(joursExamensCommuns(scolaire, "2026-12-01")).toEqual([]);
     expect(joursExamensCommuns(scolaire, "2026-12-22")).toEqual([]);
+  });
+  it("ces jours-là, les labos sont ouverts et libres en dehors des examens", () => {
+    const a = (jour: number, h: number, m = 0) => resumeMaintenant(profsHoraire(), laboratoires(), scolaire, new Date(2026, 11, jour, h, m));
+    expect(a(18, 13).libres).toHaveLength(12);
+    expect(a(18, 13).etats.find(({ l }) => l.local === "D-0620")?.e).toMatchObject({ etat: "libre", jusqua: "18:00" }); // cours du soir (AEC)
+    expect(a(18, 13)).toMatchObject({ examensCommuns: true, heures: "Les labos ferment à 23h00." });
+    expect(a(17, 23, 30)).toMatchObject({ examensCommuns: false, heures: "Les labos rouvrent à 7h00." }); // la veille
+    expect(a(23, 23, 30).heures).toBe("Les labos sont fermés."); // le 24 : journée de reprise
   });
   it("ces jours-là, un labo n'a que ses examens et ses groupes du soir", () => {
     const labo = laboratoires().find((l) => l.local === "D-0620")!;
