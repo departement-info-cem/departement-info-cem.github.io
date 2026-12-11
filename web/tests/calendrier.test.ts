@@ -4,7 +4,7 @@ import { calendrierScolaire, laboratoires, profs, profsHoraire } from "@/lib/don
 import { positionnerPlages } from "@/lib/horaire";
 import { analyserCalendrier, type TextePdf } from "@/lib/calendrier-pdf";
 import { fusionnerDispos } from "@/lib/horaire";
-import { etatLabo, etatProf, occupationsLocal, normaliserLocal, prochainCours, prochaineDispo, profsUtiles, resumeMaintenant } from "@/lib/maintenant";
+import { etatLabo, etatProf, joursExamensCommuns, occupationsDuJour, occupationsLocal, normaliserLocal, prochainCours, prochaineDispo, profsUtiles, resumeMaintenant } from "@/lib/maintenant";
 import fixture from "./fixtures/calendrier-2026-2027.json";
 import type { Plage } from "@/app/_types/prof";
 
@@ -255,5 +255,25 @@ describe("horaires de profs préremplis avec l'horaire des locaux", () => {
     expect(utiles.find((p) => p.id === leduc.id)).toMatchObject({ plages: [], calendrier: [examen] });
     for (const date of [new Date(2026, 10, 23, 16), new Date(2026, 11, 18, 9), new Date(2026, 11, 18, 12)])
       expect(resumeMaintenant(utiles, laboratoires(), scolaire, date).etats).toEqual(resumeMaintenant(tous, laboratoires(), scolaire, date).etats);
+  });
+});
+
+describe("les labos les jours d'examens communs", () => {
+  const scolaire = calendrierScolaire();
+  it("trouve les jours d'évaluations terminales communes des 14 prochains jours", () => {
+    expect(joursExamensCommuns(scolaire, "2026-12-11")).toEqual(["2026-12-15", "2026-12-16", "2026-12-18", "2026-12-21"]);
+    expect(joursExamensCommuns(scolaire, "2026-12-02")).toEqual(["2026-12-15"]);
+    expect(joursExamensCommuns(scolaire, "2026-12-01")).toEqual([]);
+    expect(joursExamensCommuns(scolaire, "2026-12-22")).toEqual([]);
+  });
+  it("ces jours-là, un labo n'a que ses examens et ses groupes du soir", () => {
+    const labo = laboratoires().find((l) => l.local === "D-0620")!;
+    const examen = { date: "2026-12-15", titre: "Examen final", type: "examen" as const, cours: "420-5V6-EM", groupe: "1010", debut: "08:00", fin: "11:00", local: "D-0620" };
+    const profs = [...profsHoraire(), { id: "a.b", nom: "A B", session: "A2026", plages: [], calendrier: [examen] }];
+    const duJour = (iso: string) => occupationsDuJour(labo, profs, scolaire, iso).map((o) => `${o.debut} ${o.cours ?? o.titre}`);
+    expect(duJour("2026-12-15")).toEqual(["08:00 420-5V6-EM", "18:00 420-C73-RO", "22:00 Occupé (cours non précisé dans le PDF)"]);
+    // Le 14 décembre, évaluations selon l'horaire régulier : les cours du lundi ont lieu
+    expect(duJour("2026-12-14")).toEqual(["08:10 420-3T5-EM", "12:10 420-3T5-EM", "15:10 420-1C5-EM", "18:00 420-AK5-RO"]);
+    expect(duJour("2027-01-10")).toEqual([]); // entre deux sessions
   });
 });

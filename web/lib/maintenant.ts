@@ -160,6 +160,32 @@ export function presencesCentreAide(local: string, session: string, profs: ProfH
   return [...parPlage.values()].map(({ plage, noms }) => ({ ...plage, titre: "Centre d'aide", noms, local: undefined }));
 }
 
+/**
+ * Ce qui occupe un local un jour donné, par heure : les dates des profs (examens communs, reprises), les cours réguliers
+ * si le calendrier scolaire en prévoit ce jour-là (pas un jour JR, EC, de congé...), et les groupes du soir (AEC),
+ * qui ne suivent pas le calendrier : eux occupent le local selon le vrai jour de la semaine.
+ */
+export function occupationsDuJour(labo: Laboratoire, profs: ProfHoraire[], scolaire: CalendrierScolaire, iso: string): Occupation[] {
+  const s = situationDuJour(scolaire, iso);
+  if (!s.session) return [];
+  const jourReel = jourDeLaSemaine(dateDepuisIso(iso));
+  return [
+    ...occupationsDatees(labo.local, profs).filter(ceJour(iso)),
+    ...occupationsLocal(labo.local, s.session, labo, profs).filter((o) => (o.horsCalendrier ? normaliserJour(o.jour) === jourReel : !s.sansCours && normaliserJour(o.jour) === s.horaireSuivi)),
+  ].sort((a, b) => heureEnMinutes(a.debut)! - heureEnMinutes(b.debut)!);
+}
+
+/** Les jours d'évaluations terminales communes (EC, EUL) des 14 prochains jours : pas de cours réguliers, des examens. */
+export function joursExamensCommuns(scolaire: CalendrierScolaire, depuis: string, jours = 14): string[] {
+  const resultat: string[] = [];
+  for (let i = 0, d = dateDepuisIso(depuis); i < jours; i++, d.setDate(d.getDate() + 1)) {
+    const iso = isoDepuisDate(d);
+    const communes = scolaire.journees.some((j) => j.type === "evaluations" && j.date <= iso && iso <= (j.au ?? j.date));
+    if (communes && situationDuJour(scolaire, iso).session) resultat.push(iso);
+  }
+  return resultat;
+}
+
 export type EtatLabo = { etat: "libre" | "occupe" | "inconnu"; occupation?: Occupation; jusqua?: string; raison?: string };
 
 export function etatLabo(labo: Laboratoire, profs: ProfHoraire[], scolaire: CalendrierScolaire, date: Date): EtatLabo {
@@ -169,14 +195,8 @@ export function etatLabo(labo: Laboratoire, profs: ProfHoraire[], scolaire: Cale
   if (!s.session) return { etat: "inconnu", raison: "hors session" };
   const jourReel = jourDeLaSemaine(date);
   if (jourReel === "samedi" || jourReel === "dimanche") return { etat: "inconnu", raison: "fin de semaine" };
-  const toutes = occupationsLocal(labo.local, s.session, labo, profs);
-  // Les groupes du soir (AEC) ne suivent pas le calendrier : ils occupent le local selon le vrai jour de la semaine
-  const horsCalendrier = toutes.filter((o) => o.horsCalendrier && normaliserJour(o.jour) === jourReel);
-  // Les dates des profs (examens communs, reprises) occupent le local ce jour-là, même sans cours réguliers
-  const datees = occupationsDatees(labo.local, profs).filter(ceJour(iso));
-  // Journée JR, EC, congé... : l'horaire habituel ne s'applique pas
-  const regulieres = s.sansCours ? [] : toutes.filter((o) => !o.horsCalendrier && normaliserJour(o.jour) === s.horaireSuivi);
-  const duJour = [...datees, ...regulieres, ...horsCalendrier];
+  // Journée JR, EC, congé... : l'horaire habituel ne s'applique pas, mais les examens et les groupes du soir, oui
+  const duJour = occupationsDuJour(labo, profs, scolaire, iso);
   // Un cours qui commence dans 10 minutes ou moins occupe déjà le local
   const enCours =
     duJour.find((o) => dansPlage(o, m)) ?? duJour.find((o) => heureEnMinutes(o.debut)! > m && heureEnMinutes(o.debut)! - m <= PAUSE);
