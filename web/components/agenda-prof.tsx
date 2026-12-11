@@ -27,7 +27,7 @@ export function AgendaProf({ id, nom }: { id: string; nom: string }) {
       <h3 className="mb-1 flex items-center gap-2 font-bold">
         <CalendarPlus className="size-4" /> Ton horaire dans ton agenda
       </h3>
-      <p className="mb-3 text-muted-foreground">Cours, dispos, centre d&apos;aide, réunions et tes dates pour toute la session, avec les congés du cégep.</p>
+      <p className="mb-3 text-muted-foreground">Cours, dispos, centre d&apos;aide, réunions et tes dates pour toute la session, avec les congés du cégep, aux couleurs du site.</p>
       <div className="flex flex-wrap gap-2">
         <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer" className={bouton({ variant: "outline", size: "sm" })}>
           Google Agenda

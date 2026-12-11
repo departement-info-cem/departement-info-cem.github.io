@@ -5,8 +5,8 @@
 //    réunions) sur les dates de la session, ses dates à lui et le calendrier scolaire. Son adresse ne change pas d'une session à l'autre.
 // L'appli relit le fichier de temps en temps : congés, cours annulés ou déplacés et changements de la fiche suivent tout seuls.
 // Rien n'est envoyé : le fichier est le même pour tous ceux qui s'y abonnent.
-import type { CalendrierScolaire } from "@/app/_types/divers";
-import { LIBELLES_TYPES_PLAGE, TYPES_PLAGE, type Prof } from "@/app/_types/prof";
+import type { CalendrierScolaire, TypeJourScolaire } from "@/app/_types/divers";
+import { LIBELLES_TYPES_PLAGE, TYPES_PLAGE, type Prof, type TypeEvenement, type TypePlage } from "@/app/_types/prof";
 import { construireCalendrier } from "@/lib/calendrier";
 import { chemin } from "@/lib/chemins";
 import { estDispo } from "@/lib/horaire";
@@ -36,6 +36,10 @@ export type EvenementAgenda = {
   rappel?: number;
   /** ne rend pas occupé (séance annulée, journée de congé...) : le moment reste libre pour qui cherche une heure de rencontre */
   libre?: boolean;
+  /** nom de couleur CSS (RFC 7986) : peu d'applis s'en servent, d'où aussi la pastille au début du titre */
+  couleur?: string;
+  /** la sorte d'événement (« Cours », « Examen »...) : Outlook la colore si une catégorie du même nom existe */
+  categorie?: string;
 };
 
 /** Le fichier d'un groupe, « A2026-5N6-1020.ics », ou null s'il n'a pas d'horaire (ou pas de session pour le placer). */
@@ -112,11 +116,62 @@ const slug = (texte: string) =>
     .replace(/^-|-$/g, "");
 
 /**
+ * Google Agenda, Outlook et le Calendrier d'Apple donnent une seule couleur à un agenda abonné : la couleur de chaque événement,
+ * comme sur le site, passe par une pastille au début de son titre. COLOR, pour les rares applis qui la lisent, est un nom CSS (RFC 7986).
+ */
+const TEINTES = {
+  vert: { pastille: "🟢", couleur: "yellowgreen" },
+  bleu: { pastille: "🔵", couleur: "lightskyblue" },
+  jaune: { pastille: "🟡", couleur: "gold" },
+  gris: { pastille: "⚪", couleur: "silver" },
+  orange: { pastille: "🟠", couleur: "darkorange" },
+  rouge: { pastille: "🔴", couleur: "crimson" },
+} as const;
+type Teinte = keyof typeof TEINTES;
+
+/** Les teintes du site : l'horaire de la semaine (COULEURS_TYPES, lib/horaire.ts) et le calendrier (STYLES, components/calendrier-mois.tsx). */
+const TEINTE_PLAGE: Record<TypePlage, Teinte> = { cours: "vert", dispo: "bleu", "centre-aide": "jaune", reunion: "gris", autre: "orange" };
+const TEINTE_DATE: Record<TypeEvenement | TypeJourScolaire, Teinte> = {
+  remise: "orange",
+  examen: "rouge",
+  absence: "rouge",
+  cours: "vert",
+  deplacement: "jaune",
+  activite: "bleu",
+  autre: "bleu",
+  conge: "rouge",
+  suspension: "rouge",
+  pedagogique: "jaune",
+  "mise-a-jour": "jaune",
+  encadrement: "jaune",
+  relache: "vert",
+  "horaire-modifie": "bleu",
+  reprise: "bleu",
+  evaluations: "bleu",
+  "evaluations-horaire": "bleu",
+  limite: "gris",
+  info: "gris",
+};
+const CATEGORIE_DATE: Record<TypeEvenement, string> = {
+  remise: "Remise",
+  examen: "Examen",
+  absence: "Absence",
+  cours: "Cours",
+  deplacement: "Cours déplacé",
+  activite: "Activité",
+  autre: "Autre",
+};
+
+/** « 🟢 5N6 gr. 1020 · Applications mobiles », avec sa couleur et sa catégorie */
+const colorer = (teinte: Teinte, titre: string, categorie: string) => ({ titre: `${TEINTES[teinte].pastille} ${titre}`, couleur: TEINTES[teinte].couleur, categorie });
+
+/**
  * Tout l'agenda d'un prof :
  *  - sa semaine (cours, dispos, centre d'aide, réunions...) sur chaque jour de sa session, d'après le calendrier scolaire :
  *    rien les jours sans cours, l'horaire d'un autre jour quand il change. Une absence annule ses cours et ses dispos,
  *    qui restent visibles sans le rendre occupé ; un cours déplacé paraît aussi à sa nouvelle date ;
  *  - ses dates (remises, examens, absences...) et les journées du calendrier scolaire, sur toute leur durée.
+ * Chaque titre commence par une pastille de la couleur du site (vert : cours, bleu : dispo, jaune : centre d'aide...).
  * Pas de rappel : chacun règle les siens dans son appli, pour tout l'agenda.
  */
 export function evenementsDuProf(
@@ -162,7 +217,8 @@ export function evenementsDuProf(
         // Un cours repris sans heure (ni la sienne, ni celle d'origine) : toute la journée
         debut: debut && fin ? debut : undefined,
         fin: debut && fin ? fin : undefined,
-        titre: `${deplacee ? "Déplacé : " : annulee ? "Annulé : " : ""}${titre}`,
+        // La reprise d'un cours déplacé est en jaune, comme dans le calendrier du site
+        ...colorer(reprise ? TEINTE_DATE.deplacement : TEINTE_PLAGE[type], `${deplacee ? "Déplacé : " : annulee ? "Annulé : " : ""}${titre}`, reprise ? CATEGORIE_DATE.deplacement : LIBELLES_TYPES_PLAGE[type]),
         lieu: e.local,
         description:
           [deplacee && `Cours ${annulee}.`, reprise && e.description, e.local && `Local : ${e.local}`, site && `Site du cours : ${site}`].filter(Boolean).join("\n") || undefined,
@@ -178,7 +234,7 @@ export function evenementsDuProf(
     const titre = e.type === "absence" ? `Absence${e.cours ? ` · ${sigle(e.cours, e.groupe)}` : ""}` : `${e.cours ? `${sigle(e.cours, e.groupe)} · ` : ""}${e.titre ?? ""}`;
     const site = infoCours(e.cours)?.url;
     const commun = {
-      titre,
+      ...colorer(TEINTE_DATE[e.type], titre, CATEGORIE_DATE[e.type]),
       lieu: e.local,
       description: [e.evaluation && `Évaluation ${e.evaluation}.`, e.description, site && `Site du cours : ${site}`].filter(Boolean).join("\n") || undefined,
       url: site,
@@ -197,7 +253,7 @@ export function evenementsDuProf(
 
   // 3. Le calendrier scolaire : congés, journées pédagogiques, horaires modifiés, dates limites...
   for (const s of scolaire.journees) {
-    evenements.push({ uid: uid(`${s.date}-${slug(s.titre)}`), date: s.date, au: s.au, titre: s.titre, description: "Calendrier scolaire du cégep.", libre: true });
+    evenements.push({ uid: uid(`${s.date}-${slug(s.titre)}`), date: s.date, au: s.au, ...colorer(TEINTE_DATE[s.type], s.titre, "Calendrier scolaire"), description: "Calendrier scolaire du cégep.", libre: true });
   }
 
   return evenements.sort((a, b) => a.date.localeCompare(b.date) || (a.debut ?? "").localeCompare(b.debut ?? ""));
@@ -294,6 +350,8 @@ export function texteAgenda(nom: string, evenements: EvenementAgenda[], maintena
       ...(e.lieu ? [`LOCATION:${echapper(e.lieu)}`] : []),
       ...(e.description ? [`DESCRIPTION:${echapper(e.description)}`] : []),
       ...(e.url ? [`URL:${e.url}`] : []),
+      ...(e.categorie ? [`CATEGORIES:${echapper(e.categorie)}`] : []),
+      ...(e.couleur ? [`COLOR:${e.couleur}`] : []),
       ...(e.libre ? ["TRANSP:TRANSPARENT"] : []),
       ...(e.rappel === undefined
         ? []
