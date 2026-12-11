@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { agendasDesGroupes, echapper, fichierAgenda, replier, seancesDuGroupe, texteAgenda } from "@/lib/agenda";
+import type { Prof } from "@/app/_types/prof";
+import { agendasDesGroupes, cheminAgendaProf, echapper, evenementsDuProf, fichierAgenda, replier, seancesDuGroupe, texteAgenda } from "@/lib/agenda";
 import { chemin } from "@/lib/chemins";
 import { calendrierScolaire } from "@/lib/donnees";
 import type { DonneesMesCours, GroupeCours } from "@/lib/mes-cours";
@@ -118,5 +119,95 @@ describe("format iCalendar", () => {
     const annulee = deplier(texte).split("BEGIN:VEVENT").find((e) => e.includes("20261102T"))!;
     expect(annulee).toContain("SUMMARY:Annulé : 5N6 gr. 1020 · Applications mobiles\r\n");
     expect(annulee).not.toContain("VALARM");
+  });
+});
+
+describe("evenementsDuProf", () => {
+  const unProf: Pick<Prof, "id" | "session" | "horaire" | "calendrier"> = {
+    id: "joris.deguet",
+    session: "A2026",
+    horaire: {
+      debut: "08:00",
+      fin: "18:00",
+      plages: [
+        { jour: "lundi", debut: "15:00", fin: "18:00", type: "cours", cours: "420-5n6-em", groupe: "1020", local: "D-0624" },
+        { jour: "lundi", debut: "13:00", fin: "14:00", type: "dispo", local: "E-211" },
+        { jour: "mardi", debut: "11:00", fin: "12:00", type: "centre-aide", local: "D-0008" },
+        { jour: "mercredi", debut: "12:00", fin: "14:00", type: "reunion", titre: "Réunion de département" },
+        { jour: "mercredi", debut: "9:00", fin: "12:00", type: "cours", cours: "360-4A3-EM", groupe: "1010", titre: "Projet scientifique" },
+      ],
+    },
+    calendrier: [
+      { date: "2026-11-02", type: "absence" },
+      { date: "2026-11-04", type: "absence" },
+      { date: "2026-12-10", remplace: "2026-11-30", type: "deplacement", cours: "420-5N6-EM", groupe: "1020" },
+      { date: "2026-11-20", titre: "Remise du TP3", type: "remise", cours: "420-5N6-EM", debut: "23:59" },
+      { date: "2026-12-01", titre: "Examen final", type: "examen", cours: "420-5N6-EM", evaluation: "sommative" },
+    ],
+  };
+  const evenements = evenementsDuProf(unProf, calendrierScolaire(), donnees.cours);
+  const le = (date: string) => evenements.filter((e) => e.date === date).map(({ debut, fin, titre, lieu, libre }) => ({ debut, fin, titre, lieu, libre }));
+
+  it("toute la semaine, sur chaque jour de la session : cours, dispos, centre d'aide, réunions", () => {
+    expect(le("2026-08-31")).toEqual([
+      { debut: "13:00", fin: "14:00", titre: "Disponibilité", lieu: "E-211", libre: false },
+      { debut: "15:00", fin: "18:00", titre: "5N6 gr. 1020 · Applications mobiles", lieu: "D-0624", libre: false },
+    ]);
+    expect(le("2026-09-01")).toEqual([{ debut: "11:00", fin: "12:00", titre: "Centre d'aide", lieu: "D-0008", libre: false }]);
+    // Un cours hors du catalogue prend le titre de sa plage
+    expect(le("2026-09-02").map((e) => e.titre)).toEqual(["360-4A3 gr. 1010 · Projet scientifique", "Réunion de département"]);
+    expect(evenements.find((e) => e.date === "2026-08-31" && e.debut === "15:00")?.url).toBe("https://exemple.org/5n6");
+  });
+  it("rien de la semaine les jours de congé ni pendant la relâche ; l'horaire d'un autre jour quand il change", () => {
+    expect(le("2026-09-07")).toEqual([{ debut: undefined, fin: undefined, titre: "Fête du Travail (congé)", lieu: undefined, libre: true }]);
+    expect(le("2026-10-14").filter((e) => e.debut)).toEqual([]);
+    expect(le("2026-10-06").map((e) => e.titre)).toEqual(["Horaire du lundi", "Disponibilité", "5N6 gr. 1020 · Applications mobiles"]);
+  });
+  it("une absence annule les cours et les dispos, sans rendre occupé ; une réunion reste", () => {
+    expect(le("2026-11-02")).toEqual([
+      { debut: undefined, fin: undefined, titre: "Absence", lieu: undefined, libre: false },
+      { debut: "13:00", fin: "14:00", titre: "Annulé : Disponibilité", lieu: "E-211", libre: true },
+      { debut: "15:00", fin: "18:00", titre: "Annulé : 5N6 gr. 1020 · Applications mobiles", lieu: "D-0624", libre: true },
+    ]);
+    expect(le("2026-11-04").map((e) => [e.titre, e.libre])).toEqual([
+      ["Absence", false],
+      ["Annulé : 360-4A3 gr. 1010 · Projet scientifique", true],
+      ["Réunion de département", false],
+    ]);
+  });
+  it("un cours déplacé paraît aussi à sa nouvelle date, à son heure et dans son local", () => {
+    expect(le("2026-11-30").find((e) => e.debut === "15:00")).toMatchObject({ titre: "Déplacé : 5N6 gr. 1020 · Applications mobiles", libre: true });
+    const reprise = evenements.find((e) => e.date === "2026-12-10" && e.debut);
+    expect(reprise).toMatchObject({ debut: "15:00", fin: "18:00", titre: "5N6 gr. 1020 · Applications mobiles", lieu: "D-0624", libre: false });
+    expect(reprise?.description).toContain("Reprise du cours du lundi 30 novembre.");
+  });
+  it("ses dates : à leur heure, ou toute la journée sans rendre occupé", () => {
+    expect(le("2026-11-20")).toContainEqual({ debut: "23:59", fin: undefined, titre: "5N6 · Remise du TP3", lieu: undefined, libre: undefined });
+    const examen = evenements.find((e) => e.titre === "5N6 · Examen final");
+    expect(examen?.debut).toBeUndefined();
+    expect(examen).toMatchObject({ date: "2026-12-01", libre: true, description: "Évaluation sommative.\nSite du cours : https://exemple.org/5n6" });
+  });
+  it("le calendrier scolaire, sur toute la durée de chaque journée", () => {
+    expect(evenements.find((e) => e.titre === "Semaine de relâche")).toMatchObject({ date: "2026-10-12", au: "2026-10-16", libre: true });
+    expect(evenements.some((e) => e.date.startsWith("2027"))).toBe(true);
+  });
+  it("des UID uniques, stables d'un build à l'autre et propres au prof", () => {
+    expect(new Set(evenements.map((e) => e.uid)).size).toBe(evenements.length);
+    expect(evenementsDuProf(unProf, calendrierScolaire(), donnees.cours).map((e) => e.uid)).toEqual(evenements.map((e) => e.uid));
+    expect(evenements.find((e) => e.date === "2026-08-31" && e.debut === "15:00")?.uid).toBe("2026-08-31-1500-5n6-1020-prof-joris.deguet@info.cegepmontpetit.ca");
+    expect(evenements.every((e) => e.uid.endsWith("-prof-joris.deguet@info.cegepmontpetit.ca"))).toBe(true);
+  });
+  it("une adresse par prof, la même d'une session à l'autre", () => expect(cheminAgendaProf("joris.deguet")).toBe(chemin("/joris.deguet/agenda.ics")));
+
+  const texte = texteAgenda("Horaire de Joris Deguet", evenements, new Date("2026-11-27T15:04:05.678Z")).replace(/\r\n /g, "");
+  const vevent = (morceau: string) => texte.split("BEGIN:VEVENT").find((e) => e.includes(morceau))!;
+  it("une journée entière finit le lendemain (exclu) et ne rend pas occupé", () => {
+    expect(vevent("SUMMARY:Semaine de relâche")).toContain("DTSTART;VALUE=DATE:20261012\r\nDTEND;VALUE=DATE:20261017\r\n");
+    expect(vevent("SUMMARY:Semaine de relâche")).toContain("TRANSP:TRANSPARENT\r\n");
+    expect(vevent("SUMMARY:Absence")).not.toContain("TRANSP");
+  });
+  it("une remise sans heure de fin n'a pas de durée ; aucun rappel", () => {
+    expect(vevent("Remise du TP3")).toContain("DTSTART;TZID=America/Toronto:20261120T235900\r\nSUMMARY:");
+    expect(texte).not.toContain("VALARM");
   });
 });

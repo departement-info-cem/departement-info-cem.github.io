@@ -1,10 +1,11 @@
 // Construit le calendrier d'un prof en fusionnant :
 //  - le calendrier scolaire (congés, journées pédagogiques, horaires modifiés...) ;
 //  - les séances de ses cours (son horaire de la semaine projeté sur les dates de la session) ;
+//    l'agenda d'un prof (lib/agenda.ts) y projette aussi ses dispos, réunions... (option « types ») ;
 //  - ses propres événements (remises, examens, absences...).
 import type { CalendrierScolaire, TypeJourScolaire } from "@/app/_types/divers";
 import { SANS_COURS } from "@/app/_types/divers";
-import type { EvenementProf, Plage } from "@/app/_types/prof";
+import type { EvenementProf, Plage, TypePlage } from "@/app/_types/prof";
 import { dateDepuisIso, formaterDate, isoDepuisDate, jourDeLaSemaine, normaliserJour, type Jour } from "@/lib/temps";
 
 export type SourceEvenement = "scolaire" | "seance" | "prof";
@@ -24,6 +25,8 @@ export type EvenementJour = {
   /** séance annulée (absence) ou déplacée à une autre date */
   annulee?: string;
   evaluation?: "sommative" | "formative";
+  /** séance : la plage de l'horaire de la semaine dont elle vient */
+  plage?: Plage;
 };
 
 export type JourCalendrier = {
@@ -45,7 +48,13 @@ function chaqueJour(debut: string, fin: string, f: (iso: string) => void) {
 
 export function construireCalendrier(
   scolaire: CalendrierScolaire,
-  options: { plages?: Plage[]; evenements?: EvenementProf[]; sessionId?: string },
+  options: {
+    plages?: Plage[];
+    evenements?: EvenementProf[];
+    sessionId?: string;
+    /** les types de plages projetés sur les dates de la session : les cours seulement, par défaut */
+    types?: readonly TypePlage[];
+  },
 ): Map<string, JourCalendrier> {
   const jours = new Map<string, JourCalendrier>();
   const obtenir = (iso: string): JourCalendrier => {
@@ -69,7 +78,8 @@ export function construireCalendrier(
 
   // 2. Séances de cours : l'horaire de la semaine, pour chaque jour de la session
   const session = scolaire.sessions.find((s) => s.id === options.sessionId);
-  const seances = (options.plages ?? []).filter((p) => p.type === "cours");
+  const types = options.types ?? ["cours"];
+  const seances = (options.plages ?? []).filter((p) => types.includes(p.type));
   const evenements = options.evenements ?? [];
   const meme = (a?: string, b?: string) => !a || a.toUpperCase() === b?.toUpperCase();
   const concerne = (e: EvenementProf, p: Plage) => meme(e.cours, p.cours) && (!e.groupe || e.groupe === p.groupe);
@@ -92,6 +102,7 @@ export function construireCalendrier(
           heure: `${p.debut}–${p.fin}`,
           local: p.local,
           annulee: deplacement ? `déplacé au ${formaterDate(deplacement.date).toLowerCase()}` : absence ? "annulé" : undefined,
+          plage: p,
         });
       }
     });
@@ -102,7 +113,7 @@ export function construireCalendrier(
     if (e.type === "deplacement" && e.remplace) {
       // Le cours déplacé garde son heure et son local d'origine, sauf indication contraire
       const suivi = jours.get(e.remplace)?.horaireSuivi ?? jourDeLaSemaine(dateDepuisIso(e.remplace));
-      const origine = seances.find((p) => normaliserJour(p.jour) === suivi && concerne(e, p));
+      const origine = seances.find((p) => p.type === "cours" && normaliserJour(p.jour) === suivi && concerne(e, p));
       const [debut, fin] = [e.debut ?? origine?.debut, e.fin ?? origine?.fin];
       obtenir(e.date).evenements.push({
         source: "prof",

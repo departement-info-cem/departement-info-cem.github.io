@@ -1,10 +1,17 @@
-// Agenda du téléphone : un fichier iCalendar (RFC 5545) par groupe, généré au build (app/agenda/[fichier]/route.ts).
-// L'étudiant s'y abonne depuis la page « Mes cours » : son appli d'agenda montre chaque séance de la session, avec un
-// rappel 15 minutes avant, et relit le fichier de temps en temps (congés, cours annulés ou déplacés suivent tout seuls).
-// Rien n'est envoyé : le fichier d'un groupe est le même pour tous ses étudiants.
+// Agendas à s'abonner (Google Agenda, Outlook, Calendrier d'Apple...) : des fichiers iCalendar (RFC 5545) générés au build.
+//  - Un par groupe (app/agenda/[fichier]/route.ts). L'étudiant s'y abonne depuis la page « Mes cours » : son appli d'agenda
+//    montre chaque séance de la session, avec un rappel 15 minutes avant.
+//  - Un par prof (app/[prof]/agenda.ics/route.ts), pour le prof lui-même : toute sa semaine (cours, dispos, centre d'aide,
+//    réunions) sur les dates de la session, ses dates à lui et le calendrier scolaire. Son adresse ne change pas d'une session à l'autre.
+// L'appli relit le fichier de temps en temps : congés, cours annulés ou déplacés et changements de la fiche suivent tout seuls.
+// Rien n'est envoyé : le fichier est le même pour tous ceux qui s'y abonnent.
 import type { CalendrierScolaire } from "@/app/_types/divers";
+import { LIBELLES_TYPES_PLAGE, TYPES_PLAGE, type Prof } from "@/app/_types/prof";
+import { construireCalendrier } from "@/lib/calendrier";
 import { chemin } from "@/lib/chemins";
+import { estDispo } from "@/lib/horaire";
 import { choixDe, court, libelle, rencontresDuGroupe, type DonneesMesCours, type GroupeCours } from "@/lib/mes-cours";
+import { dateDepuisIso, heureEnMinutes, isoDepuisDate, minutesEnHeure } from "@/lib/temps";
 
 export const ORIGINE = "https://info.cegepmontpetit.ca";
 const DOMAINE = new URL(ORIGINE).host;
@@ -15,15 +22,20 @@ export type EvenementAgenda = {
   uid: string;
   /** AAAA-MM-JJ */
   date: string;
-  /** "08:00", heure de Montréal */
-  debut: string;
-  fin: string;
+  /** dernier jour (compris) d'un événement de plusieurs jours, sans heure */
+  au?: string;
+  /** "08:00", heure de Montréal ; sans heure, l'événement dure toute la journée */
+  debut?: string;
+  /** sans fin, l'événement n'a pas de durée (une remise à 23:59) */
+  fin?: string;
   titre: string;
   lieu?: string;
   description?: string;
   url?: string;
-  /** minutes avant le début ; sans rappel, la séance est annulée */
+  /** minutes avant le début */
   rappel?: number;
+  /** ne rend pas occupé (séance annulée, journée de congé...) : le moment reste libre pour qui cherche une heure de rencontre */
+  libre?: boolean;
 };
 
 /** Le fichier d'un groupe, « A2026-5N6-1020.ics », ou null s'il n'a pas d'horaire (ou pas de session pour le placer). */
@@ -65,6 +77,7 @@ export function seancesDuGroupe(g: GroupeCours, donnees: DonneesMesCours, scolai
       .join("\n"),
     url: siteCours ?? pageProf,
     rappel: r.numero ? RAPPEL_MINUTES : undefined,
+    libre: !r.numero,
   }));
 }
 
@@ -79,6 +92,115 @@ export function agendasDesGroupes(donnees: DonneesMesCours, scolaire: Calendrier
     agendas.set(fichier, { nom: `${libelle(choixDe(g))}${nomCours ? ` · ${nomCours}` : ""}`, evenements: seancesDuGroupe(g, donnees, scolaire) });
   }
   return agendas;
+}
+
+// ---------- Agenda d'un prof : /<prof>/agenda.ics ----------
+
+/** L'adresse de l'agenda d'un prof, /joris.deguet/agenda.ics : la même d'une session à l'autre. */
+export const cheminAgendaProf = (id: string) => chemin(`/${id}/agenda.ics`);
+
+/** Le nom de l'agenda dans l'appli */
+export const nomAgendaProf = (nom: string) => `Horaire de ${nom}`;
+
+/** « Réunion de département » -> « reunion-de-departement » : des UID lisibles et stables d'un build à l'autre */
+const slug = (texte: string) =>
+  texte
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/**
+ * Tout l'agenda d'un prof :
+ *  - sa semaine (cours, dispos, centre d'aide, réunions...) sur chaque jour de sa session, d'après le calendrier scolaire :
+ *    rien les jours sans cours, l'horaire d'un autre jour quand il change. Une absence annule ses cours et ses dispos,
+ *    qui restent visibles sans le rendre occupé ; un cours déplacé paraît aussi à sa nouvelle date ;
+ *  - ses dates (remises, examens, absences...) et les journées du calendrier scolaire, sur toute leur durée.
+ * Pas de rappel : chacun règle les siens dans son appli, pour tout l'agenda.
+ */
+export function evenementsDuProf(
+  p: Pick<Prof, "id" | "session" | "horaire" | "calendrier">,
+  scolaire: CalendrierScolaire,
+  cours: Record<string, { nom: string; url?: string }>,
+): EvenementAgenda[] {
+  const uids = new Set<string>();
+  // Le prof dans chaque UID : le même congé dans les agendas de deux profs reste deux événements
+  const uid = (cle: string) => {
+    let u = `${cle}-prof-${p.id}`;
+    for (let n = 2; uids.has(u); n++) u = `${cle}-${n}-prof-${p.id}`;
+    uids.add(u);
+    return `${u}@${DOMAINE}`;
+  };
+  const hhmm = (h: string) => minutesEnHeure(heureEnMinutes(h)!);
+  const infoCours = (no?: string) => (no ? cours[no.toUpperCase()] : undefined);
+  const sigle = (no: string, groupe?: string) => libelle({ cours: no.toUpperCase(), groupe });
+  /** « 5N6 gr. 1020 · Applications mobiles » ; un cours hors du catalogue prend le titre de la plage */
+  const titreCours = (no: string, groupe?: string, titre?: string) => {
+    const nom = infoCours(no)?.nom ?? titre;
+    return `${sigle(no, groupe)}${nom ? ` · ${nom}` : ""}`;
+  };
+  const evenements: EvenementAgenda[] = [];
+
+  // 1. La semaine, projetée sur la session
+  const jours = construireCalendrier(scolaire, { plages: p.horaire?.plages, evenements: p.calendrier, sessionId: p.session, types: TYPES_PLAGE });
+  for (const j of [...jours.values()].sort((a, b) => a.iso.localeCompare(b.iso))) {
+    for (const e of j.evenements) {
+      const reprise = e.source === "prof" && e.type === "deplacement";
+      if (e.source !== "seance" && !reprise) continue;
+      const type = e.plage?.type ?? "cours";
+      const [debut, fin] = (e.heure ?? "").split("–").map((h) => (h && heureEnMinutes(h) !== null ? hhmm(h) : undefined));
+      // Une absence annule les cours et les dispos ; une réunion a lieu sans le prof
+      const annulee = type === "cours" || estDispo({ type }) ? e.annulee : undefined;
+      const deplacee = annulee?.startsWith("déplacé");
+      const estCours = type === "cours" && e.cours;
+      const titre = estCours ? titreCours(e.cours!, e.groupe, e.plage?.titre) : (e.plage?.titre ?? LIBELLES_TYPES_PLAGE[type]);
+      const site = estCours ? infoCours(e.cours)?.url : undefined;
+      evenements.push({
+        uid: uid(`${j.iso}-${(debut ?? "").replace(":", "")}-${slug(estCours ? `${court(e.cours!.toUpperCase())} ${e.groupe ?? ""}` : type)}${reprise ? "-reprise" : ""}`),
+        date: j.iso,
+        // Un cours repris sans heure (ni la sienne, ni celle d'origine) : toute la journée
+        debut: debut && fin ? debut : undefined,
+        fin: debut && fin ? fin : undefined,
+        titre: `${deplacee ? "Déplacé : " : annulee ? "Annulé : " : ""}${titre}`,
+        lieu: e.local,
+        description:
+          [deplacee && `Cours ${annulee}.`, reprise && e.description, e.local && `Local : ${e.local}`, site && `Site du cours : ${site}`].filter(Boolean).join("\n") || undefined,
+        url: site,
+        libre: Boolean(annulee),
+      });
+    }
+  }
+
+  // 2. Ses dates. Un déplacement est déjà là : la reprise du cours, à son heure.
+  for (const e of p.calendrier ?? []) {
+    if (e.type === "deplacement") continue;
+    const titre = e.type === "absence" ? `Absence${e.cours ? ` · ${sigle(e.cours, e.groupe)}` : ""}` : `${e.cours ? `${sigle(e.cours, e.groupe)} · ` : ""}${e.titre ?? ""}`;
+    const site = infoCours(e.cours)?.url;
+    const commun = {
+      titre,
+      lieu: e.local,
+      description: [e.evaluation && `Évaluation ${e.evaluation}.`, e.description, site && `Site du cours : ${site}`].filter(Boolean).join("\n") || undefined,
+      url: site,
+    };
+    const cle = slug(`${e.type} ${e.cours ? court(e.cours.toUpperCase()) : ""} ${e.groupe ?? ""} ${e.titre ?? ""}`);
+    if (!e.debut) {
+      // Toute la journée : une absence rend occupé, une remise ou un examen non (ils ont leur heure, ou c'est celle du cours)
+      evenements.push({ uid: uid(`${e.date}-${cle}`), date: e.date, au: e.au, ...commun, libre: e.type !== "absence" });
+      continue;
+    }
+    // Avec une heure : à cette heure, chaque jour
+    for (let iso = e.date; iso <= (e.au ?? e.date); iso = lendemain(iso)) {
+      evenements.push({ uid: uid(`${iso}-${hhmm(e.debut).replace(":", "")}-${cle}`), date: iso, debut: hhmm(e.debut), fin: e.fin && hhmm(e.fin), ...commun });
+    }
+  }
+
+  // 3. Le calendrier scolaire : congés, journées pédagogiques, horaires modifiés, dates limites...
+  for (const s of scolaire.journees) {
+    evenements.push({ uid: uid(`${s.date}-${slug(s.titre)}`), date: s.date, au: s.au, titre: s.titre, description: "Calendrier scolaire du cégep.", libre: true });
+  }
+
+  return evenements.sort((a, b) => a.date.localeCompare(b.date) || (a.debut ?? "").localeCompare(b.debut ?? ""));
 }
 
 // ---------- Format iCalendar ----------
@@ -136,13 +258,25 @@ const VTIMEZONE = [
 
 const dateHeure = (iso: string, heure: string) => `${iso.replace(/-/g, "")}T${heure.replace(":", "")}00`;
 
+/** Le lendemain : la fin d'un événement d'une journée entière est exclue (RFC 5545) */
+function lendemain(iso: string): string {
+  const d = dateDepuisIso(iso);
+  d.setDate(d.getDate() + 1);
+  return isoDepuisDate(d);
+}
+
+const moments = (e: EvenementAgenda) =>
+  e.debut
+    ? [`DTSTART;TZID=${FUSEAU}:${dateHeure(e.date, e.debut)}`, ...(e.fin ? [`DTEND;TZID=${FUSEAU}:${dateHeure(e.date, e.fin)}`] : [])]
+    : [`DTSTART;VALUE=DATE:${e.date.replace(/-/g, "")}`, `DTEND;VALUE=DATE:${lendemain(e.au ?? e.date).replace(/-/g, "")}`];
+
 /** Le fichier .ics : lignes repliées, terminées par CRLF. */
 export function texteAgenda(nom: string, evenements: EvenementAgenda[], maintenant: Date): string {
   const horodatage = maintenant.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lignes = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    `PRODID:-//${DOMAINE}//Mes cours//FR`,
+    `PRODID:-//${DOMAINE}//Agenda//FR`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${echapper(nom)}`,
@@ -155,14 +289,14 @@ export function texteAgenda(nom: string, evenements: EvenementAgenda[], maintena
       "BEGIN:VEVENT",
       `UID:${e.uid}`,
       `DTSTAMP:${horodatage}`,
-      `DTSTART;TZID=${FUSEAU}:${dateHeure(e.date, e.debut)}`,
-      `DTEND;TZID=${FUSEAU}:${dateHeure(e.date, e.fin)}`,
+      ...moments(e),
       `SUMMARY:${echapper(e.titre)}`,
       ...(e.lieu ? [`LOCATION:${echapper(e.lieu)}`] : []),
       ...(e.description ? [`DESCRIPTION:${echapper(e.description)}`] : []),
       ...(e.url ? [`URL:${e.url}`] : []),
+      ...(e.libre ? ["TRANSP:TRANSPARENT"] : []),
       ...(e.rappel === undefined
-        ? ["TRANSP:TRANSPARENT"]
+        ? []
         : ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${echapper(e.lieu ? `${e.titre} (${e.lieu})` : e.titre)}`, `TRIGGER:-PT${e.rappel}M`, "END:VALARM"]),
       "END:VEVENT",
     ]),

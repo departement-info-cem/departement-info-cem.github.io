@@ -19,6 +19,7 @@ import { fusionnerDispos } from "@/lib/horaire";
 import { bouton } from "@/lib/bouton";
 import { court } from "@/lib/mes-cours";
 import { RedirectionCours } from "@/components/redirection-cours";
+import { AgendaProf } from "@/components/agenda-prof";
 
 // Une page par prof : /<identifiant>, générée au build pour chaque fichier data/profs/*.yaml.
 // La même route sert aux raccourcis vers les sites des cours, /1p6/ (voir lib/raccourcis-cours.ts) :
@@ -211,6 +212,7 @@ export default async function PageProf({ params }: PageProps<"/[prof]">) {
             <Link href="/modifier-mon-profil" className="mt-2 block text-xs text-primary underline">
               Mode d&apos;emploi
             </Link>
+            <AgendaProf id={p.id} nom={p.nom} />
           </div>
         </aside>
       </div>
