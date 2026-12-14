@@ -203,6 +203,8 @@ const TEINTE_DATE: Record<TypeEvenement | TypeJourScolaire, Teinte> = {
   limite: "gris",
   info: "gris",
 };
+/** Les évaluations terminales (EC, EUL, EHR) : pas dans l'agenda d'un prof, où ses examens à lui sont déjà (ses dates). */
+const EVALUATIONS_TERMINALES: TypeJourScolaire[] = ["evaluations", "evaluations-horaire"];
 const CATEGORIE_DATE: Record<TypeEvenement, string> = {
   remise: "Remise",
   examen: "Examen",
@@ -221,7 +223,8 @@ const colorer = (teinte: Teinte, titre: string, categorie: string) => ({ titre: 
  *  - sa semaine (cours, dispos, centre d'aide, réunions...) sur chaque jour de sa session, d'après le calendrier scolaire :
  *    rien les jours sans cours, l'horaire d'un autre jour quand il change. Une absence annule ses cours et ses dispos,
  *    qui restent visibles sans le rendre occupé ; un cours déplacé paraît aussi à sa nouvelle date ;
- *  - ses dates (remises, examens, absences...) et les journées du calendrier scolaire, sur toute leur durée.
+ *  - ses dates (remises, examens, absences...) et les journées du calendrier scolaire, sur toute leur durée,
+ *    sauf les évaluations terminales (EC, EUL, EHR).
  * Chaque titre commence par une pastille de la couleur du site (vert : cours, bleu : dispo, jaune : centre d'aide...).
  * Pas de rappel : chacun règle les siens dans son appli, pour tout l'agenda.
  */
@@ -302,8 +305,8 @@ export function evenementsDuProf(
     }
   }
 
-  // 3. Le calendrier scolaire : congés, journées pédagogiques, horaires modifiés, dates limites...
-  for (const s of scolaire.journees) {
+  // 3. Le calendrier scolaire : congés, journées pédagogiques, horaires modifiés, dates limites... sauf les évaluations terminales
+  for (const s of scolaire.journees.filter((s) => !EVALUATIONS_TERMINALES.includes(s.type))) {
     evenements.push({ uid: uid(`${s.date}-${slug(s.titre)}`), date: s.date, au: s.au, ...colorer(TEINTE_DATE[s.type], s.titre, "Calendrier scolaire"), description: "Calendrier scolaire du cégep.", libre: true });
   }
 
