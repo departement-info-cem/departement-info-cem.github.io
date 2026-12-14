@@ -231,6 +231,13 @@ describe("evenementsDuProf", () => {
     expect(evenements.find((e) => e.titre === "🟢 Semaine de relâche")).toMatchObject({ date: "2026-10-12", au: "2026-10-16", libre: true });
     expect(evenements.some((e) => e.date.startsWith("2027"))).toBe(true);
   });
+  it("pas les évaluations terminales (EC, EUL, EHR) : ses examens à lui sont dans ses dates", () => {
+    expect(evenements.filter((e) => /Évaluations terminales|Épreuve uniforme/.test(e.titre))).toEqual([]);
+    // Pas de cours réguliers pour autant les jours EC et EUL ; l'horaire régulier un jour EHR
+    expect(evenements.filter((e) => e.date === "2026-12-15" && e.debut)).toEqual([]);
+    expect(evenements.some((e) => e.date === "2026-12-14" && e.titre.startsWith("🟢 5N6"))).toBe(true);
+    expect(evenements.some((e) => e.titre.endsWith("Journée particulière d'enseignement (reprises)"))).toBe(true);
+  });
   it("des UID uniques, stables d'un build à l'autre et propres au prof", () => {
     expect(new Set(evenements.map((e) => e.uid)).size).toBe(evenements.length);
     expect(evenementsDuProf(unProf, calendrierScolaire(), donnees.cours).map((e) => e.uid)).toEqual(evenements.map((e) => e.uid));

@@ -64,7 +64,8 @@ Les logos de l'en-tête sont dans `web/public/images/liens/`.
 - `/agenda/<session>-<cours>-<groupe>.ics` (ex. `/agenda/A2026-5N6-1020.ics`) : les séances d'un groupe, avec un rappel 15 minutes avant.
   Les étudiants s'y abonnent depuis la page Mes cours.
 - `/<prof>/agenda.ics` : l'agenda du prof lui-même, sans rappel. Sa semaine (cours, dispos, centre d'aide, réunions, autres plages) sur chaque jour
-  de sa session, ses dates (remises, examens, absences, cours déplacés) et le calendrier scolaire. Les boutons sont au bas de sa page.
+  de sa session, ses dates (remises, examens, absences, cours déplacés) et le calendrier scolaire, sans les évaluations terminales (EC, EUL, EHR) :
+  ses examens à lui sont dans ses dates. Les boutons sont au bas de sa page.
   L'adresse ne change pas d'une session à l'autre. Google, Outlook et Apple donnent une seule couleur à un agenda abonné : chaque titre
   commence par une pastille de la couleur du site (🟢 cours, 🔵 dispo, 🟡 centre d'aide...), avec `COLOR` et `CATEGORIES` pour les applis qui les lisent.
 
